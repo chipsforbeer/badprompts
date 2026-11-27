@@ -113,6 +113,19 @@
       border: 1px solid; border-color: #fff #555 #555 #fff; color: #000; }
     footer p { margin: 6px 0; }
 
+    @media (max-width: 600px) {
+      header { padding: 40px 0 18px; }
+      .lede { font-size: 16.5px; }
+      .prompt { max-width: 100%; font-size: 13px; text-align: left; }
+      .marquee { margin-top: 24px; }
+      .grid { gap: 22px; }
+      .card .in { padding: 18px 16px 16px; }
+      .btns a { padding: 11px 10px; } /* bigger tap targets */
+      .ring .row { display: grid; grid-template-columns: 1fr 1fr 1fr; }
+      .ring .now { grid-column: 1 / -1; order: -1; }
+      .ring button { padding: 9px 8px; }
+      .badges { display: grid; grid-template-columns: repeat(2, 88px); justify-content: center; }
+    }
     @media (prefers-reduced-motion: reduce) {
       .rainbow, .marquee div, .caret, .card.ping { animation: none; }
       .card { transform: none !important; }
@@ -214,10 +227,11 @@
         </div>
       </article>`).join('');
 
-    // 3D tilt + holo foil that follows the pointer
+    // 3D tilt + holo foil that follows the mouse (touch scrolling would make it twitch)
     if (!reduced) {
       grid.querySelectorAll('.card').forEach((c) => {
         c.addEventListener('pointermove', (e) => {
+          if (e.pointerType === 'touch') return;
           const r = c.getBoundingClientRect();
           const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
           c.classList.add('live');
@@ -234,6 +248,29 @@
           c.style.setProperty('--o', '0');
         });
       });
+    }
+
+    // On touch screens there is no hover, so the foil follows scrolling instead:
+    // the sheen sweeps across each card and it rocks slightly as it passes the middle of the screen.
+    const touch = matchMedia('(hover: none)').matches;
+    if (touch && !reduced) {
+      const cards = [...grid.querySelectorAll('.card')];
+      let queued = false;
+      const holo = () => {
+        queued = false;
+        for (const c of cards) {
+          const r = c.getBoundingClientRect();
+          const k = (r.top + r.height / 2) / innerHeight; // 0 = top of screen, 1 = bottom
+          if (k < -0.3 || k > 1.3) continue;
+          const d = Math.max(-1, Math.min(1, (k - 0.5) * 2));
+          c.style.setProperty('--rx', `${d * 7}deg`);
+          c.style.setProperty('--mx', `${(1 - k) * 100}%`);
+          c.style.setProperty('--my', `${k * 100}%`);
+          c.style.setProperty('--o', String(0.55 * (1 - Math.abs(d) * 0.6)));
+        }
+      };
+      addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(holo); } }, { passive: true });
+      holo();
     }
 
     // ---------- marquee ----------
