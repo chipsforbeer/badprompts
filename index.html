@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>badprompts — small, silly, occasionally useful AI projects</title>
+  <meta name="description" content="A portfolio of little AI-built projects that all started as a questionable prompt." />
+  <meta property="og:title" content="badprompts" />
+  <meta property="og:description" content="Small, silly, occasionally useful AI projects. Each one started as a questionable prompt." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🤖</text></svg>" />
+  <style>
+    :root {
+      --bg: #0e0f13;
+      --card: #16181f;
+      --line: #262a35;
+      --text: #ecedf1;
+      --muted: #9097a6;
+      --accent: #ff5d8f;
+      --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--bg); }
+    body { margin: 0; color: var(--text); font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+    header { padding: 88px 0 56px; position: relative; }
+    .prompt-line { font-family: var(--mono); color: var(--muted); font-size: 15px; margin-bottom: 18px; }
+    .prompt-line b { color: var(--accent); font-weight: 600; }
+    .caret { display: inline-block; width: 9px; height: 1.1em; background: var(--accent); vertical-align: text-bottom; margin-left: 2px; animation: blink 1.1s steps(1) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+    h1 { font-size: clamp(52px, 9vw, 104px); line-height: 0.95; margin: 0 0 20px; letter-spacing: -0.04em; font-weight: 800; }
+    h1 .strike { position: relative; color: var(--muted); }
+    h1 .strike::after { content: ''; position: absolute; left: -2%; right: -2%; top: 52%; height: 0.09em; background: var(--accent); transform: rotate(-3deg); }
+    .lede { max-width: 640px; font-size: 19px; color: #c5c9d3; margin: 0; }
+    .lede em { color: var(--text); font-style: normal; border-bottom: 2px dotted var(--accent); }
+
+    .meta { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 26px; font-size: 14px; color: var(--muted); }
+    .meta a { text-decoration: none; border-bottom: 1px solid var(--line); }
+    .meta a:hover { color: var(--text); border-color: var(--accent); }
+
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 22px; }
+    .filters button { font: inherit; font-size: 13px; color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 5px 13px; cursor: pointer; }
+    .filters button:hover { color: var(--text); }
+    .filters button.on { color: #111; background: var(--text); border-color: var(--text); }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 22px; padding-bottom: 80px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; transition: transform 0.18s ease, border-color 0.18s ease; }
+    .card:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--c) 55%, var(--line)); }
+    .band { height: 132px; position: relative; overflow: hidden; background: radial-gradient(120% 140% at 15% 0%, color-mix(in srgb, var(--c) 70%, #fff 0%) 0%, color-mix(in srgb, var(--c) 35%, var(--card)) 45%, var(--card) 100%); }
+    .band .emoji { position: absolute; right: 18px; bottom: -14px; font-size: 104px; line-height: 1; filter: drop-shadow(0 8px 18px rgba(0,0,0,0.35)); transform: rotate(-8deg); transition: transform 0.3s ease; }
+    .card:hover .band .emoji { transform: rotate(4deg) scale(1.06); }
+    .band .status { position: absolute; left: 18px; top: 16px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; background: rgba(0,0,0,0.38); backdrop-filter: blur(6px); padding: 4px 10px; border-radius: 999px; }
+    .band .status::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #4ade80; margin-right: 7px; vertical-align: 1px; box-shadow: 0 0 8px #4ade80; }
+    .band .status.cli::before { background: #fbbf24; box-shadow: 0 0 8px #fbbf24; }
+    .body { padding: 20px 22px 22px; display: flex; flex-direction: column; gap: 13px; flex: 1; }
+    .card h2 { margin: 0; font-size: 23px; letter-spacing: -0.02em; }
+    .tagline { margin: -6px 0 0; color: var(--muted); font-size: 15px; }
+    .desc { margin: 0; color: #c9ccd5; font-size: 15px; }
+    .bubble { font-family: var(--mono); font-size: 12.5px; line-height: 1.5; color: #d9dbe2; background: #0f1015; border: 1px solid var(--line); border-radius: 12px 12px 12px 4px; padding: 11px 13px; position: relative; }
+    .bubble .who { display: block; color: var(--accent); font-size: 11px; margin-bottom: 4px; letter-spacing: 0.05em; text-transform: uppercase; }
+    .bubble.clamp .txt { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+    .bubble .more { background: none; border: 0; color: var(--muted); font: inherit; font-size: 11.5px; padding: 4px 0 0; cursor: pointer; text-decoration: underline; }
+    code.cmd { font-family: var(--mono); font-size: 13px; background: #0f1015; border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; display: block; color: #d9f99d; }
+    .tags { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tags span { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; }
+    .links { display: flex; gap: 10px; margin-top: auto; padding-top: 4px; }
+    .links a { flex: 1; text-align: center; text-decoration: none; font-size: 14px; font-weight: 600; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); }
+    .links a.primary { background: var(--c); border-color: var(--c); color: #111; }
+    .links a:hover { filter: brightness(1.1); border-color: var(--c); }
+
+    .next { border-style: dashed; background: transparent; justify-content: center; align-items: center; text-align: center; min-height: 300px; color: var(--muted); padding: 30px; }
+    .next .big { font-size: 46px; margin-bottom: 8px; }
+    .next p { margin: 4px 0; }
+
+    footer { border-top: 1px solid var(--line); padding: 26px 0 40px; color: var(--muted); font-size: 14px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    @media (max-width: 520px) { header { padding: 56px 0 36px; } .grid { grid-template-columns: 1fr; } }
+    @media (prefers-reduced-motion: reduce) { .caret { animation: none; } .card, .band .emoji { transition: none; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="prompt-line">&gt; <b>you:</b> make it realistic but also funny<span class="caret"></span></div>
+      <h1>bad<span class="strike">prompts</span></h1>
+      <p class="lede">Small, silly, occasionally useful projects built with AI. Each one started as a <em>questionable prompt</em> and somehow shipped anyway.</p>
+      <div class="meta">
+        <span id="count"></span>
+        <a href="https://github.com/chipsforbeer" target="_blank" rel="noopener">github.com/chipsforbeer</a>
+      </div>
+    </header>
+
+    <nav class="filters" id="filters" aria-label="Filter projects"></nav>
+    <main class="grid" id="grid"></main>
+
+    <footer>
+      <span>Made by a human with too many ideas, built mostly by AI.</span>
+      <span>No prompts were harmed. Several were badly written.</span>
+    </footer>
+  </div>
+
+  <script>
+    // To add a project: append an object here and redeploy.
+    const PROJECTS = [
+      {
+        title: 'FlatuLab',
+        emoji: '💨',
+        color: '#b5d334',
+        status: 'Live',
+        tagline: 'Computational flatulence dynamics',
+        desc: 'A 3D fart dispersion simulator with real fluid physics. Pick a car, bed, elevator or plane, set the diet and the air flow, and watch the cloud reach each nose. It ends with an incident report and a blame model.',
+        prompt: 'lets create a gas fluid simulator. its a bit of a joke project for the lulz, but i still want it to be realistic. thats whats funny about it.',
+        tags: ['three.js', 'fluid sim', 'games-ish', 'cloudflare'],
+        links: [
+          { label: 'Launch it', href: 'https://fart-sim.0xbrew.workers.dev', primary: true },
+          { label: 'Source', href: 'https://github.com/chipsforbeer/fart-sim' },
+        ],
+      },
+      {
+        title: 'lidmaxxing',
+        emoji: '💻',
+        color: '#fbbf24',
+        status: 'CLI',
+        tagline: 'Close the lid, keep maxxing',
+        desc: 'A tiny macOS CLI that keeps your MacBook awake with the lid shut, so Claude Code, Codex and other agents keep running after you walk away. It always restores normal sleep afterwards.',
+        cmd: 'brew install chipsforbeer/tap/lidmaxxing',
+        tags: ['macOS', 'shell', 'AI agents', 'homebrew'],
+        links: [{ label: 'Source', href: 'https://github.com/chipsforbeer/lidmaxxing', primary: true }],
+      },
+      {
+        title: 'Handy Taiwan',
+        emoji: '🗺️',
+        color: '#38bdf8',
+        status: 'Live',
+        tagline: '臺灣公共設施地圖 · Taiwan public amenities map',
+        desc: 'Find the nearest public toilet, trash can, water fountain, free Wi-Fi spot or AED anywhere in Taiwan. Built from official open government data.',
+        tags: ['maps', 'open data', 'Taiwan'],
+        links: [{ label: 'Open the map', href: 'https://handytw.pages.dev', primary: true }],
+      },
+    ];
+
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    const grid = document.getElementById('grid');
+    const filtersEl = document.getElementById('filters');
+    let active = 'All';
+
+    function card(p) {
+      const prompt = p.prompt
+        ? `<div class="bubble clamp"><span class="who">the original prompt</span><span class="txt">“${esc(p.prompt)}”</span>${p.prompt.length > 180 ? '<button class="more">show all</button>' : ''}</div>`
+        : '';
+      return `<article class="card" style="--c:${p.color}">
+        <div class="band"><span class="status ${p.status === 'CLI' ? 'cli' : ''}">${esc(p.status)}</span><span class="emoji" aria-hidden="true">${p.emoji}</span></div>
+        <div class="body">
+          <h2>${esc(p.title)}</h2>
+          <p class="tagline">${esc(p.tagline)}</p>
+          <p class="desc">${esc(p.desc)}</p>
+          ${prompt}
+          ${p.cmd ? `<code class="cmd">$ ${esc(p.cmd)}</code>` : ''}
+          <div class="tags">${p.tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>
+          <div class="links">${p.links.map((l) => `<a class="${l.primary ? 'primary' : ''}" href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join('')}</div>
+        </div>
+      </article>`;
+    }
+
+    function render() {
+      const list = active === 'All' ? PROJECTS : PROJECTS.filter((p) => p.tags.includes(active));
+      grid.innerHTML =
+        list.map(card).join('') +
+        `<article class="card next"><div><div class="big">✍️</div><p><b>Next bad prompt loading…</b></p><p>More dumb ideas are on the way.</p></div></article>`;
+      grid.querySelectorAll('.more').forEach((b) =>
+        b.addEventListener('click', () => {
+          b.parentElement.classList.toggle('clamp');
+          b.textContent = b.parentElement.classList.contains('clamp') ? 'show all' : 'show less';
+        }),
+      );
+    }
+
+    const tags = ['All', ...new Set(PROJECTS.flatMap((p) => p.tags))];
+    filtersEl.innerHTML = tags.map((t) => `<button class="${t === active ? 'on' : ''}">${esc(t)}</button>`).join('');
+    filtersEl.querySelectorAll('button').forEach((b) =>
+      b.addEventListener('click', () => {
+        active = b.textContent;
+        filtersEl.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+        render();
+      }),
+    );
+    document.getElementById('count').textContent = `${PROJECTS.length} projects, ${PROJECTS.length} bad prompts`;
+    render();
+  </script>
+</body>
+</html>
