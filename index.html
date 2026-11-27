@@ -7,95 +7,152 @@
   <meta name="description" content="A portfolio of little AI-built projects that all started as a questionable prompt." />
   <meta property="og:title" content="badprompts" />
   <meta property="og:description" content="Small, silly, occasionally useful AI projects. Each one started as a questionable prompt." />
+  <meta name="color-scheme" content="dark" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🤖</text></svg>" />
   <style>
     :root {
-      --bg: #0e0f13;
-      --card: #16181f;
-      --line: #262a35;
-      --text: #ecedf1;
-      --muted: #9097a6;
-      --accent: #ff5d8f;
+      --bg: #07061a;
+      --text: #f2efff;
+      --muted: #a9a3d6;
+      --cyan: #5ef2ff;
+      --pink: #ff5ec8;
+      --lime: #c6ff4d;
+      --yellow: #ffe45e;
+      --fun: 'Comic Sans MS', 'Comic Neue', 'Chalkboard SE', 'Marker Felt', cursive;
+      --sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
       --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
     }
     * { box-sizing: border-box; }
     html { background: var(--bg); }
-    body { margin: 0; color: var(--text); font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; }
-    a { color: inherit; }
-    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+    body { margin: 0; color: var(--text); font: 16px/1.55 var(--sans); overflow-x: hidden; }
+    #stars { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; }
+    a { color: var(--cyan); }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
 
-    header { padding: 88px 0 56px; position: relative; }
-    .prompt-line { font-family: var(--mono); color: var(--muted); font-size: 15px; margin-bottom: 18px; }
-    .prompt-line b { color: var(--accent); font-weight: 600; }
-    .caret { display: inline-block; width: 9px; height: 1.1em; background: var(--accent); vertical-align: text-bottom; margin-left: 2px; animation: blink 1.1s steps(1) infinite; }
+    /* ---------- header ---------- */
+    header { text-align: center; padding: 64px 0 28px; }
+    .uc { display: inline-block; font: bold 12px var(--fun); color: #111; padding: 3px 12px; letter-spacing: 0.06em;
+      background: repeating-linear-gradient(-45deg, var(--yellow) 0 12px, #111 12px 24px); border-radius: 4px; }
+    .uc span { background: var(--yellow); padding: 1px 8px; border-radius: 2px; }
+    h1 { margin: 18px 0 6px; font: 900 clamp(56px, 11vw, 118px)/0.95 var(--fun); letter-spacing: -0.02em; }
+    .rainbow {
+      background: linear-gradient(90deg, #ff5e5e, #ffb84d, #fff35e, #6bff7a, #5ef2ff, #8a7dff, #ff5ec8, #ff5e5e);
+      background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+      animation: slide 6s linear infinite; filter: drop-shadow(0 0 18px rgba(255, 94, 200, 0.35));
+    }
+    @keyframes slide { to { background-position: 200% 0; } }
+    h1 s { color: var(--muted); -webkit-text-fill-color: var(--muted); text-decoration-color: var(--pink); text-decoration-thickness: 0.07em; font-size: 0.72em; }
+    .lede { max-width: 600px; margin: 8px auto 0; font-size: 18px; color: #d7d2ff; }
+    .lede em { font-family: var(--fun); color: var(--lime); font-style: normal; }
+    .prompt { display: inline-flex; gap: 8px; align-items: center; margin-top: 22px; font: 14px var(--mono); color: var(--lime);
+      background: rgba(0,0,0,0.45); border: 1px solid rgba(198,255,77,0.35); border-radius: 10px; padding: 8px 14px; }
+    .caret { width: 8px; height: 1.1em; background: var(--lime); animation: blink 1s steps(1) infinite; }
     @keyframes blink { 50% { opacity: 0; } }
-    h1 { font-size: clamp(52px, 9vw, 104px); line-height: 0.95; margin: 0 0 20px; letter-spacing: -0.04em; font-weight: 800; }
-    h1 .strike { position: relative; color: var(--muted); }
-    h1 .strike::after { content: ''; position: absolute; left: -2%; right: -2%; top: 52%; height: 0.09em; background: var(--accent); transform: rotate(-3deg); }
-    .lede { max-width: 640px; font-size: 19px; color: #c5c9d3; margin: 0; }
-    .lede em { color: var(--text); font-style: normal; border-bottom: 2px dotted var(--accent); }
 
-    .meta { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 26px; font-size: 14px; color: var(--muted); }
-    .meta a { text-decoration: none; border-bottom: 1px solid var(--line); }
-    .meta a:hover { color: var(--text); border-color: var(--accent); }
+    /* ---------- marquee ---------- */
+    .marquee { margin: 34px 0 8px; overflow: hidden; white-space: nowrap; border-block: 2px dashed rgba(94,242,255,0.4); padding: 7px 0;
+      font: 15px var(--fun); color: var(--yellow); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+    .marquee div { display: inline-block; animation: scroll 32s linear infinite; }
+    @keyframes scroll { to { transform: translateX(-50%); } }
 
-    .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 22px; }
-    .filters button { font: inherit; font-size: 13px; color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 5px 13px; cursor: pointer; }
-    .filters button:hover { color: var(--text); }
-    .filters button.on { color: #111; background: var(--text); border-color: var(--text); }
+    /* ---------- holo cards ---------- */
+    h2.section { font: bold 22px var(--fun); text-align: center; margin: 34px 0 22px; color: var(--pink); }
+    h2.section::before, h2.section::after { content: ' ✦ '; color: var(--yellow); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 26px; perspective: 1000px; }
+    .card {
+      --rx: 0deg; --ry: 0deg; --mx: 50%; --my: 50%; --o: 0;
+      position: relative; border-radius: 18px; padding: 2px; transform-style: preserve-3d;
+      transform: rotateX(var(--rx)) rotateY(var(--ry)); transition: transform 0.4s cubic-bezier(.2,.8,.2,1);
+      background: conic-gradient(from 0deg, var(--pink), var(--yellow), var(--lime), var(--cyan), #8a7dff, var(--pink));
+      box-shadow: 0 18px 50px -20px rgba(94, 242, 255, 0.35);
+    }
+    .card.live { transition: transform 0.08s linear; }
+    .card .in { position: relative; height: 100%; border-radius: 16px; background: linear-gradient(160deg, #17143a, #0c0a24 60%); padding: 20px 20px 18px;
+      display: flex; flex-direction: column; gap: 11px; overflow: hidden; }
+    .card .in::after { /* holographic foil + glare that follows the pointer */
+      content: ''; position: absolute; inset: 0; pointer-events: none; opacity: var(--o); transition: opacity 0.3s; mix-blend-mode: color-dodge;
+      background:
+        radial-gradient(circle at var(--mx) var(--my), rgba(255,255,255,0.55), transparent 42%),
+        repeating-linear-gradient(115deg, rgba(255,94,94,0.25) 0 6%, rgba(255,243,94,0.25) 6% 12%, rgba(107,255,122,0.25) 12% 18%, rgba(94,242,255,0.25) 18% 24%, rgba(255,94,200,0.25) 24% 30%);
+      background-size: 100% 100%, 300% 300%; background-position: center, var(--mx) var(--my);
+    }
+    .top { display: flex; align-items: center; gap: 12px; }
+    .emoji { font-size: 44px; line-height: 1; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.5)); transform: translateZ(30px); }
+    .card h3 { margin: 0; font: bold 25px/1.1 var(--fun); }
+    .badge { display: inline-block; font: bold 11px var(--sans); letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; margin-top: 4px;
+      color: #07061a; background: var(--lime); }
+    .badge.cli { background: var(--yellow); }
+    .tagline { margin: 0; color: var(--cyan); font-style: italic; }
+    .desc { margin: 0; color: #dcd8f7; font-size: 15px; }
+    .said { font: 12.5px/1.5 var(--mono); background: rgba(0,0,0,0.45); border: 1px dashed rgba(198,255,77,0.4); color: var(--lime); border-radius: 10px; padding: 9px 11px; }
+    .said b { display: block; color: var(--pink); font: bold 11px var(--sans); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 3px; }
+    .tags { font-size: 12px; color: var(--muted); }
+    .btns { display: flex; gap: 10px; margin-top: auto; padding-top: 6px; }
+    .btns a { flex: 1; text-align: center; text-decoration: none; font: bold 14px var(--fun); padding: 9px 10px; border-radius: 10px; color: var(--text);
+      border: 2px solid rgba(255,255,255,0.25); transition: transform 0.15s, box-shadow 0.15s; }
+    .btns a.primary { background: linear-gradient(90deg, var(--pink), #8a7dff); border-color: transparent; }
+    .btns a:hover { transform: translateY(-2px); box-shadow: 0 6px 18px -6px var(--pink); }
 
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 22px; padding-bottom: 80px; }
-    .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; transition: transform 0.18s ease, border-color 0.18s ease; }
-    .card:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--c) 55%, var(--line)); }
-    .band { height: 132px; position: relative; overflow: hidden; background: radial-gradient(120% 140% at 15% 0%, color-mix(in srgb, var(--c) 70%, #fff 0%) 0%, color-mix(in srgb, var(--c) 35%, var(--card)) 45%, var(--card) 100%); }
-    .band .emoji { position: absolute; right: 18px; bottom: -14px; font-size: 104px; line-height: 1; filter: drop-shadow(0 8px 18px rgba(0,0,0,0.35)); transform: rotate(-8deg); transition: transform 0.3s ease; }
-    .card:hover .band .emoji { transform: rotate(4deg) scale(1.06); }
-    .band .status { position: absolute; left: 18px; top: 16px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; background: rgba(0,0,0,0.38); backdrop-filter: blur(6px); padding: 4px 10px; border-radius: 999px; }
-    .band .status::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #4ade80; margin-right: 7px; vertical-align: 1px; box-shadow: 0 0 8px #4ade80; }
-    .band .status.cli::before { background: #fbbf24; box-shadow: 0 0 8px #fbbf24; }
-    .body { padding: 20px 22px 22px; display: flex; flex-direction: column; gap: 13px; flex: 1; }
-    .card h2 { margin: 0; font-size: 23px; letter-spacing: -0.02em; }
-    .tagline { margin: -6px 0 0; color: var(--muted); font-size: 15px; }
-    .desc { margin: 0; color: #c9ccd5; font-size: 15px; }
-    .bubble { font-family: var(--mono); font-size: 12.5px; line-height: 1.5; color: #d9dbe2; background: #0f1015; border: 1px solid var(--line); border-radius: 12px 12px 12px 4px; padding: 11px 13px; position: relative; }
-    .bubble .who { display: block; color: var(--accent); font-size: 11px; margin-bottom: 4px; letter-spacing: 0.05em; text-transform: uppercase; }
-    .bubble.clamp .txt { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-    .bubble .more { background: none; border: 0; color: var(--muted); font: inherit; font-size: 11.5px; padding: 4px 0 0; cursor: pointer; text-decoration: underline; }
-    code.cmd { font-family: var(--mono); font-size: 13px; background: #0f1015; border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; display: block; color: #d9f99d; }
-    .tags { display: flex; gap: 6px; flex-wrap: wrap; }
-    .tags span { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; }
-    .links { display: flex; gap: 10px; margin-top: auto; padding-top: 4px; }
-    .links a { flex: 1; text-align: center; text-decoration: none; font-size: 14px; font-weight: 600; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); }
-    .links a.primary { background: var(--c); border-color: var(--c); color: #111; }
-    .links a:hover { filter: brightness(1.1); border-color: var(--c); }
+    /* ---------- webring ---------- */
+    .ring { margin: 46px auto 0; max-width: 560px; text-align: center; border: 2px ridge rgba(94,242,255,0.6); border-radius: 14px; padding: 14px 16px;
+      background: rgba(7,6,26,0.7); backdrop-filter: blur(6px); }
+    .ring .label { font: bold 15px var(--fun); color: var(--yellow); }
+    .ring .row { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+    .ring button { font: bold 13px var(--fun); color: var(--text); background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.25); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+    .ring button:hover { border-color: var(--cyan); color: var(--cyan); }
+    .ring .now { font: 13px var(--mono); color: var(--muted); min-width: 150px; }
+    .card.ping { animation: ping 1.2s ease-out; }
+    @keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(255,228,94,0.9); } 100% { box-shadow: 0 0 0 26px rgba(255,228,94,0); } }
 
-    .next { border-style: dashed; background: transparent; justify-content: center; align-items: center; text-align: center; min-height: 300px; color: var(--muted); padding: 30px; }
-    .next .big { font-size: 46px; margin-bottom: 8px; }
-    .next p { margin: 4px 0; }
+    /* ---------- footer ---------- */
+    footer { text-align: center; padding: 40px 0 56px; color: var(--muted); font-size: 13px; }
+    .counter { display: inline-flex; gap: 3px; vertical-align: middle; margin: 0 4px; }
+    .counter b { font: bold 16px var(--mono); color: #ff4d4d; background: #000; border: 1px solid #333; padding: 1px 5px; border-radius: 3px; text-shadow: 0 0 8px #ff4d4d; }
+    .badges { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 20px 0 14px; }
+    .b88 { width: 88px; height: 31px; display: grid; place-items: center; font: bold 9.5px/1.05 var(--sans); text-align: center; letter-spacing: 0.02em;
+      border: 1px solid; border-color: #fff #555 #555 #fff; color: #000; }
+    footer p { margin: 6px 0; }
 
-    footer { border-top: 1px solid var(--line); padding: 26px 0 40px; color: var(--muted); font-size: 14px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-    @media (max-width: 520px) { header { padding: 56px 0 36px; } .grid { grid-template-columns: 1fr; } }
-    @media (prefers-reduced-motion: reduce) { .caret { animation: none; } .card, .band .emoji { transition: none; } }
+    @media (prefers-reduced-motion: reduce) {
+      .rainbow, .marquee div, .caret, .card.ping { animation: none; }
+      .card { transform: none !important; }
+    }
   </style>
 </head>
 <body>
+  <canvas id="stars" aria-hidden="true"></canvas>
   <div class="wrap">
     <header>
-      <div class="prompt-line">&gt; <b>you:</b> make it realistic but also funny<span class="caret"></span></div>
-      <h1>bad<span class="strike">prompts</span></h1>
+      <span class="uc"><span>🚧 FOREVER UNDER CONSTRUCTION 🚧</span></span>
+      <h1><span class="rainbow">bad</span><s>prompts</s></h1>
       <p class="lede">Small, silly, occasionally useful projects built with AI. Each one started as a <em>questionable prompt</em> and somehow shipped anyway.</p>
-      <div class="meta">
-        <span id="count"></span>
-        <a href="https://github.com/chipsforbeer" target="_blank" rel="noopener">github.com/chipsforbeer</a>
-      </div>
+      <div class="prompt">&gt; make it realistic but also funny<span class="caret"></span></div>
     </header>
 
-    <nav class="filters" id="filters" aria-label="Filter projects"></nav>
+    <div class="marquee" aria-hidden="true"><div id="marquee"></div></div>
+
+    <h2 class="section">my projects</h2>
     <main class="grid" id="grid"></main>
 
+    <nav class="ring" aria-label="badprompts webring">
+      <div class="label">⭐ the badprompts webring ⭐</div>
+      <div class="row">
+        <button id="prev">◄ prev</button>
+        <button id="rand">random</button>
+        <span class="now" id="now">pick a site</span>
+        <button id="next">next ►</button>
+      </div>
+    </nav>
+
     <footer>
-      <span>Made by a human with too many ideas, built mostly by AI.</span>
-      <span>No prompts were harmed. Several were badly written.</span>
+      <div class="badges" aria-hidden="true">
+        <span class="b88" style="background:linear-gradient(#c6ff4d,#7bd31f)">BUILT WITH<br>BAD PROMPTS</span>
+        <span class="b88" style="background:linear-gradient(#5ef2ff,#2a9fd6)">VIBE<br>CODED</span>
+        <span class="b88" style="background:linear-gradient(#ffe45e,#ffb020)">NO GUESTBOOK<br>(yet)</span>
+        <span class="b88" style="background:linear-gradient(#ff5ec8,#b44dff);color:#fff">BEST VIEWED<br>WITH EYES</span>
+      </div>
+      <p>You've been here <span class="counter" id="counter"></span> times. (That number lives in your browser, not on a server.)</p>
+      <p>Made by a human with too many ideas, built mostly by AI · <a href="https://github.com/chipsforbeer" target="_blank" rel="noopener">github.com/chipsforbeer</a></p>
     </footer>
   </div>
 
@@ -105,7 +162,6 @@
       {
         title: 'FlatuLab',
         emoji: '💨',
-        color: '#b5d334',
         status: 'Live',
         tagline: 'Computational flatulence dynamics',
         desc: 'A 3D fart dispersion simulator with real fluid physics. Pick a car, bed, elevator or plane, set the diet and the air flow, and watch the cloud reach each nose. It ends with an incident report and a blame model.',
@@ -119,7 +175,6 @@
       {
         title: 'lidmaxxing',
         emoji: '💻',
-        color: '#fbbf24',
         status: 'CLI',
         tagline: 'Close the lid, keep maxxing',
         desc: 'A tiny macOS CLI that keeps your MacBook awake with the lid shut, so Claude Code, Codex and other agents keep running after you walk away. It always restores normal sleep afterwards.',
@@ -130,7 +185,6 @@
       {
         title: 'Handy Taiwan',
         emoji: '🗺️',
-        color: '#38bdf8',
         status: 'Live',
         tagline: '臺灣公共設施地圖 · Taiwan public amenities map',
         desc: 'Find the nearest public toilet, trash can, water fountain, free Wi-Fi spot or AED anywhere in Taiwan. Built from official open government data.',
@@ -140,52 +194,108 @@
     ];
 
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-    const grid = document.getElementById('grid');
-    const filtersEl = document.getElementById('filters');
-    let active = 'All';
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    function card(p) {
-      const prompt = p.prompt
-        ? `<div class="bubble clamp"><span class="who">the original prompt</span><span class="txt">“${esc(p.prompt)}”</span>${p.prompt.length > 180 ? '<button class="more">show all</button>' : ''}</div>`
-        : '';
-      return `<article class="card" style="--c:${p.color}">
-        <div class="band"><span class="status ${p.status === 'CLI' ? 'cli' : ''}">${esc(p.status)}</span><span class="emoji" aria-hidden="true">${p.emoji}</span></div>
-        <div class="body">
-          <h2>${esc(p.title)}</h2>
+    // ---------- cards ----------
+    const grid = document.getElementById('grid');
+    grid.innerHTML = PROJECTS.map((p, i) => `
+      <article class="card" id="p${i}">
+        <div class="in">
+          <div class="top">
+            <span class="emoji" aria-hidden="true">${p.emoji}</span>
+            <div><h3>${esc(p.title)}</h3><span class="badge ${p.status === 'CLI' ? 'cli' : ''}">${esc(p.status)}</span></div>
+          </div>
           <p class="tagline">${esc(p.tagline)}</p>
           <p class="desc">${esc(p.desc)}</p>
-          ${prompt}
-          ${p.cmd ? `<code class="cmd">$ ${esc(p.cmd)}</code>` : ''}
-          <div class="tags">${p.tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>
-          <div class="links">${p.links.map((l) => `<a class="${l.primary ? 'primary' : ''}" href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join('')}</div>
+          ${p.prompt ? `<div class="said"><b>the original prompt</b>“${esc(p.prompt)}”</div>` : ''}
+          ${p.cmd ? `<div class="said">$ ${esc(p.cmd)}</div>` : ''}
+          <div class="tags">${p.tags.map((t) => '#' + esc(t.replace(/\s+/g, ''))).join('  ')}</div>
+          <div class="btns">${p.links.map((l) => `<a class="${l.primary ? 'primary' : ''}" href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('')}</div>
         </div>
-      </article>`;
+      </article>`).join('');
+
+    // 3D tilt + holo foil that follows the pointer
+    if (!reduced) {
+      grid.querySelectorAll('.card').forEach((c) => {
+        c.addEventListener('pointermove', (e) => {
+          const r = c.getBoundingClientRect();
+          const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+          c.classList.add('live');
+          c.style.setProperty('--ry', `${(x - 0.5) * 14}deg`);
+          c.style.setProperty('--rx', `${(0.5 - y) * 14}deg`);
+          c.style.setProperty('--mx', `${x * 100}%`);
+          c.style.setProperty('--my', `${y * 100}%`);
+          c.style.setProperty('--o', '0.6');
+        });
+        c.addEventListener('pointerleave', () => {
+          c.classList.remove('live');
+          c.style.setProperty('--rx', '0deg');
+          c.style.setProperty('--ry', '0deg');
+          c.style.setProperty('--o', '0');
+        });
+      });
     }
 
-    function render() {
-      const list = active === 'All' ? PROJECTS : PROJECTS.filter((p) => p.tags.includes(active));
-      grid.innerHTML =
-        list.map(card).join('') +
-        `<article class="card next"><div><div class="big">✍️</div><p><b>Next bad prompt loading…</b></p><p>More dumb ideas are on the way.</p></div></article>`;
-      grid.querySelectorAll('.more').forEach((b) =>
-        b.addEventListener('click', () => {
-          b.parentElement.classList.toggle('clamp');
-          b.textContent = b.parentElement.classList.contains('clamp') ? 'show all' : 'show less';
-        }),
-      );
-    }
+    // ---------- marquee ----------
+    const msg = ' ✦ welcome to badprompts!!! ✦ every project here started as a questionable prompt ✦ no prompts were harmed. several were badly written. ✦ sign my guestbook (there is no guestbook) ✦ hover a card, it is holographic ✦';
+    document.getElementById('marquee').textContent = msg + msg;
 
-    const tags = ['All', ...new Set(PROJECTS.flatMap((p) => p.tags))];
-    filtersEl.innerHTML = tags.map((t) => `<button class="${t === active ? 'on' : ''}">${esc(t)}</button>`).join('');
-    filtersEl.querySelectorAll('button').forEach((b) =>
-      b.addEventListener('click', () => {
-        active = b.textContent;
-        filtersEl.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
-        render();
-      }),
-    );
-    document.getElementById('count').textContent = `${PROJECTS.length} projects, ${PROJECTS.length} bad prompts`;
-    render();
+    // ---------- webring ----------
+    let ring = -1;
+    const now = document.getElementById('now');
+    function go(i) {
+      ring = (i + PROJECTS.length) % PROJECTS.length;
+      const el = document.getElementById('p' + ring);
+      now.textContent = `${ring + 1}/${PROJECTS.length} · ${PROJECTS[ring].title}`;
+      el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+      el.classList.remove('ping'); void el.offsetWidth; el.classList.add('ping');
+    }
+    document.getElementById('prev').onclick = () => go(ring - 1);
+    document.getElementById('next').onclick = () => go(ring + 1);
+    document.getElementById('rand').onclick = () => go(Math.floor(Math.random() * PROJECTS.length));
+
+    // ---------- personal hit counter (localStorage) ----------
+    let visits = 1;
+    try { visits = +(localStorage.getItem('bp_visits') || 0) + 1; localStorage.setItem('bp_visits', visits); } catch {}
+    document.getElementById('counter').innerHTML = String(visits).padStart(6, '0').split('').map((d) => `<b>${d}</b>`).join('');
+
+    // ---------- starfield + sparkle cursor trail ----------
+    const cv = document.getElementById('stars'), ctx = cv.getContext('2d');
+    let W, H, stars = [], sparks = [];
+    function size() {
+      const d = Math.min(devicePixelRatio || 1, 2);
+      W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0);
+      stars = Array.from({ length: Math.round(W * H / 4500) }, () => ({ x: Math.random() * W, y: Math.random() * H, z: Math.random() * 0.9 + 0.1, t: Math.random() * 6 }));
+    }
+    size(); addEventListener('resize', size);
+    const COLORS = ['#ff5ec8', '#ffe45e', '#c6ff4d', '#5ef2ff', '#ffffff'];
+    if (!reduced) addEventListener('pointermove', (e) => {
+      for (let k = 0; k < 2; k++) sparks.push({ x: e.clientX, y: e.clientY, vx: (Math.random() - 0.5) * 1.6, vy: Math.random() * -1.2, life: 1, c: COLORS[(Math.random() * COLORS.length) | 0] });
+      if (sparks.length > 160) sparks.splice(0, sparks.length - 160);
+    });
+    function star4(x, y, r) { ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r * 0.25, y - r * 0.25); ctx.lineTo(x + r, y); ctx.lineTo(x + r * 0.25, y + r * 0.25); ctx.lineTo(x, y + r); ctx.lineTo(x - r * 0.25, y + r * 0.25); ctx.lineTo(x - r, y); ctx.lineTo(x - r * 0.25, y - r * 0.25); ctx.closePath(); ctx.fill(); }
+    let last = performance.now();
+    function frame(t) {
+      const dt = Math.min(0.05, (t - last) / 1000); last = t;
+      ctx.clearRect(0, 0, W, H);
+      const sy = scrollY;
+      for (const s of stars) {
+        s.t += dt * (0.6 + s.z);
+        const y = ((s.y - sy * s.z * 0.35) % H + H) % H; // parallax on scroll
+        ctx.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(s.t)) * s.z;
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(s.x, y, s.z * 1.8, s.z * 1.8);
+      }
+      for (const p of sparks) {
+        p.x += p.vx; p.y += p.vy; p.vy += 0.05; p.life -= dt * 1.4;
+        if (p.life <= 0) continue;
+        ctx.globalAlpha = p.life; ctx.fillStyle = p.c; star4(p.x, p.y, 2 + p.life * 4);
+      }
+      sparks = sparks.filter((p) => p.life > 0);
+      ctx.globalAlpha = 1;
+      if (!reduced) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
   </script>
 </body>
 </html>
