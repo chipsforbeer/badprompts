@@ -9,3 +9,7 @@ Single static page. To add a project, add an entry to the `PROJECTS` array in `i
 ```bash
 npx wrangler pages deploy . --project-name badprompts --branch main
 ```
+
+## Hosted games
+
+- `tactic-trail/` is the built output of `~/dev/chess-puzzles` (Tactic Trail). To update it, run `npm run build` there, then replace this folder with its `dist/` and redeploy.
