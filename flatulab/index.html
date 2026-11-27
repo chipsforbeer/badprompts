@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>FlatuLab — Computational Flatulence Dynamics</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💨</text></svg>" />
+    <script type="module" crossorigin src="/flatulab/assets/index-2wEObjXT.js"></script>
+    <link rel="stylesheet" crossorigin href="/flatulab/assets/index-Bhm51-_3.css">
+  </head>
+  <body>
+    <div id="app">
+      <aside id="setup">
+        <div class="brand">
+          <div class="logo">💨</div>
+          <div>
+            <h1>FlatuLab</h1>
+            <p>Computational Flatulence Dynamics · peer-review pending</p>
+          </div>
+        </div>
+        <div id="setup-body"></div>
+      </aside>
+      <main id="stage">
+        <div id="viewport"></div>
+        <header id="topbar">
+          <button id="btn-release" class="primary">💨 Release</button>
+          <button id="btn-play" title="Play / pause (space)">⏸</button>
+          <div class="seg" id="speed"></div>
+          <div id="clock">t = 0.0 s</div>
+          <div id="actions"></div>
+          <div class="spacer"></div>
+          <label class="chk"><input type="checkbox" id="opt-flow" checked /> Air flow</label>
+          <label class="chk"><input type="checkbox" id="opt-zones" /> Nose zones</label>
+          <label class="chk"><input type="checkbox" id="opt-labels" checked /> Labels</label>
+          <label class="chk"><input type="checkbox" id="opt-sound" checked /> Sound</label>
+          <button id="btn-view" title="Reset camera">🎥</button>
+          <button id="btn-reset" title="Reset the simulation">↺ Reset</button>
+        </header>
+        <section id="hud">
+          <div class="card">
+            <div class="card-h">Breathing-zone readings <span class="muted" title="Odour Units: multiples of the detection threshold. 1 OU = half of people can just smell it.">OU ⓘ</span></div>
+            <div id="readouts"></div>
+          </div>
+          <div class="card">
+            <div class="card-h">Concentration at noses <span class="muted">log OU</span></div>
+            <canvas id="chart" width="600" height="230"></canvas>
+          </div>
+          <div class="card grow">
+            <div class="card-h">Incident log</div>
+            <div id="log"></div>
+          </div>
+        </section>
+        <nav id="tabs" aria-label="Panels">
+          <button data-tab="setup">⚙️ Setup</button>
+          <button data-tab="read">👃 Readings</button>
+          <button data-tab="log">📜 Log</button>
+        </nav>
+        <div id="hint">🖱️ drag to orbit · right-drag to pan · scroll to zoom</div>
+        <div id="report" class="hidden"></div>
+      </main>
+    </div>
+  </body>
+</html>
