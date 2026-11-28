@@ -8,17 +8,17 @@
   <meta property="og:title" content="badprompts" />
   <meta property="og:description" content="Small, silly, occasionally useful AI projects. Each one started as a questionable prompt." />
   <meta name="color-scheme" content="dark" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🤖</text></svg>" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🕹️</text></svg>" />
   <style>
     :root {
-      --bg: #07061a;
-      --text: #f2efff;
-      --muted: #a9a3d6;
-      --cyan: #5ef2ff;
-      --pink: #ff5ec8;
-      --lime: #c6ff4d;
-      --yellow: #ffe45e;
-      --fun: 'Comic Sans MS', 'Comic Neue', 'Chalkboard SE', 'Marker Felt', cursive;
+      --bg: #050608;
+      --text: #e6edf3;
+      --muted: #7d8794;
+      --neon: #3ef0ff;      /* the one neon colour */
+      --neon-dim: #0f6f7a;
+      --red: #ff3b3b;       /* small accents only */
+      --amber: #ffb000;     /* scores, LEDs */
+      --plastic: #1c1f26;
       --sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
       --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
     }
@@ -26,108 +26,146 @@
     html { background: var(--bg); }
     body { margin: 0; color: var(--text); font: 16px/1.55 var(--sans); overflow-x: hidden; }
     #stars { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; }
-    a { color: var(--cyan); }
-    .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+    /* CRT: faint scanlines + vignette over everything */
+    body::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 50;
+      background:
+        repeating-linear-gradient(0deg, rgba(0,0,0,0.22) 0 1px, transparent 1px 3px),
+        radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,0.55)); }
+    a { color: var(--neon); }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    svg.px { display: block; shape-rendering: crispEdges; }
+
+    /* ---------- HUD ---------- */
+    .hud { display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 12px; padding: 16px 0 0;
+      font: bold 12px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; }
+    .hud div:nth-child(2) { text-align: center; }
+    .hud div:last-child { text-align: right; }
+    .hud small { display: block; color: var(--red); font-size: 11px; }
+    .led { color: var(--amber); font-size: 17px; text-shadow: 0 0 8px rgba(255,176,0,0.6); letter-spacing: 0.08em; }
 
     /* ---------- header ---------- */
-    header { text-align: center; padding: 64px 0 28px; }
-    .uc { display: inline-block; font: bold 12px var(--fun); color: #111; padding: 3px 12px; letter-spacing: 0.06em;
-      background: repeating-linear-gradient(-45deg, var(--yellow) 0 12px, #111 12px 24px); border-radius: 4px; }
-    .uc span { background: var(--yellow); padding: 1px 8px; border-radius: 2px; }
-    h1 { margin: 18px 0 6px; font: 900 clamp(56px, 11vw, 118px)/0.95 var(--fun); letter-spacing: -0.02em; }
-    .rainbow {
-      background: linear-gradient(90deg, #ff5e5e, #ffb84d, #fff35e, #6bff7a, #5ef2ff, #8a7dff, #ff5ec8, #ff5e5e);
-      background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
-      animation: slide 6s linear infinite; filter: drop-shadow(0 0 18px rgba(255, 94, 200, 0.35));
-    }
-    @keyframes slide { to { background-position: 200% 0; } }
-    h1 s { color: var(--muted); -webkit-text-fill-color: var(--muted); text-decoration-color: var(--pink); text-decoration-thickness: 0.07em; font-size: 0.72em; }
-    .lede { max-width: 600px; margin: 8px auto 0; font-size: 18px; color: #d7d2ff; }
-    .lede em { font-family: var(--fun); color: var(--lime); font-style: normal; }
-    .prompt { display: inline-flex; gap: 8px; align-items: center; margin-top: 22px; font: 14px var(--mono); color: var(--lime);
-      background: rgba(0,0,0,0.45); border: 1px solid rgba(198,255,77,0.35); border-radius: 10px; padding: 8px 14px; }
-    .caret { width: 8px; height: 1.1em; background: var(--lime); animation: blink 1s steps(1) infinite; }
+    header { text-align: center; padding: 34px 0 24px; }
+    .uc { display: inline-block; font: bold 11px var(--mono); letter-spacing: 0.16em; color: #000; padding: 3px 10px;
+      background: repeating-linear-gradient(-45deg, #c98a00 0 10px, #111 10px 20px); }
+    .uc span { background: #c98a00; padding: 1px 8px; }
+    h1 { margin: 26px 0 8px; display: flex; justify-content: center; align-items: flex-end; gap: clamp(12px, 3vw, 28px); flex-wrap: wrap; }
+    h1 .bad { height: clamp(78px, 15vw, 148px); width: auto; filter: drop-shadow(0 0 14px rgba(62,240,255,0.45)); }
+    h1 .prompts { height: clamp(26px, 4.6vw, 46px); width: auto; margin-bottom: 4px; }
+    .lede { max-width: 600px; margin: 14px auto 0; font-size: 17px; color: #b9c3cf; }
+    .lede em { color: var(--neon); font-style: normal; }
+    .prompt { display: inline-flex; gap: 8px; align-items: center; margin-top: 20px; font: 14px var(--mono); color: var(--neon);
+      background: #000; border: 1px solid var(--neon-dim); padding: 8px 14px; }
+    .caret { width: 8px; height: 1.1em; background: var(--neon); animation: blink 1s steps(1) infinite; }
     @keyframes blink { 50% { opacity: 0; } }
+    .coin { display: block; margin: 26px auto 0; font: bold 15px var(--mono); letter-spacing: 0.2em; color: var(--amber); background: none;
+      border: 0; cursor: pointer; padding: 10px 14px; text-shadow: 0 0 10px rgba(255,176,0,0.55); animation: blink 1.2s steps(1) infinite; }
+    .coin:hover, .coin:focus-visible { animation: none; }
 
     /* ---------- marquee ---------- */
-    .marquee { margin: 34px 0 8px; overflow: hidden; white-space: nowrap; border-block: 2px dashed rgba(94,242,255,0.4); padding: 7px 0;
-      font: 15px var(--fun); color: var(--yellow); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
-    .marquee div { display: inline-block; animation: scroll 32s linear infinite; }
+    .marquee { margin: 30px 0 8px; overflow: hidden; white-space: nowrap; border-block: 1px solid #222831; padding: 8px 0; background: #000;
+      font: bold 13px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber);
+      text-shadow: 0 0 6px rgba(255,176,0,0.5); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+    .marquee div { display: inline-block; animation: scroll 40s linear infinite; }
     @keyframes scroll { to { transform: translateX(-50%); } }
 
-    /* ---------- holo cards ---------- */
-    h2.section { font: bold 22px var(--fun); text-align: center; margin: 34px 0 22px; color: var(--pink); }
-    h2.section::before, h2.section::after { content: ' ✦ '; color: var(--yellow); }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 26px; perspective: 1000px; }
+    /* ---------- section heading ---------- */
+    .section { display: flex; justify-content: center; align-items: center; gap: 14px; margin: 40px 0 26px; color: var(--amber); }
+    .section svg { height: 18px; width: auto; }
+    .section .arrow { font: 16px var(--mono); animation: blink 0.9s steps(1) infinite; }
+
+    /* ---------- cartridge cards ---------- */
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 28px; perspective: 1000px; }
     .card {
       --rx: 0deg; --ry: 0deg; --mx: 50%; --my: 50%; --o: 0;
-      position: relative; border-radius: 18px; padding: 2px; transform-style: preserve-3d;
-      transform: rotateX(var(--rx)) rotateY(var(--ry)); transition: transform 0.4s cubic-bezier(.2,.8,.2,1);
-      background: conic-gradient(from 0deg, var(--pink), var(--yellow), var(--lime), var(--cyan), #8a7dff, var(--pink));
-      box-shadow: 0 18px 50px -20px rgba(94, 242, 255, 0.35);
+      position: relative; padding: 22px 12px 0; border-radius: 12px 12px 4px 4px; transform-style: preserve-3d;
+      transform: rotateX(var(--rx)) rotateY(var(--ry)); transition: transform 0.4s cubic-bezier(.2,.8,.2,1), box-shadow 0.3s;
+      background: linear-gradient(180deg, #2a2e37, var(--plastic) 30%, #15171c);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), inset 0 -2px 0 rgba(0,0,0,0.6), 0 20px 40px -22px rgba(0,0,0,0.9);
+      display: flex; flex-direction: column;
     }
-    .card.live { transition: transform 0.08s linear; }
-    .card .in { position: relative; height: 100%; border-radius: 16px; background: linear-gradient(160deg, #17143a, #0c0a24 60%); padding: 20px 20px 18px;
-      display: flex; flex-direction: column; gap: 11px; overflow: hidden; }
-    .card .in::after { /* holographic foil + glare that follows the pointer */
-      content: ''; position: absolute; inset: 0; pointer-events: none; opacity: var(--o); transition: opacity 0.3s; mix-blend-mode: color-dodge;
+    .card::before { /* grip ridges along the top of the cartridge */
+      content: ''; position: absolute; top: 7px; left: 28%; right: 28%; height: 8px; border-radius: 2px;
+      background: repeating-linear-gradient(90deg, #0d0f13 0 3px, #343944 3px 6px); }
+    .card:hover, .card.ping { box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 0 0 1px var(--neon-dim), 0 0 28px -4px rgba(62,240,255,0.45), 0 20px 40px -22px #000; }
+    .card.live { transition: transform 0.08s linear, box-shadow 0.3s; }
+    .card .in { /* the label sticker */
+      position: relative; flex: 1; border-radius: 4px; background: linear-gradient(170deg, #11151b, #0a0c10 70%);
+      border: 1px solid #2b313b; padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 11px; overflow: hidden; }
+    .card .in::before { /* label stripe */
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--neon), var(--neon-dim) 60%, transparent); }
+    .card .in::after { /* glare + faint sheen that follows the pointer */
+      content: ''; position: absolute; inset: 0; pointer-events: none; opacity: var(--o); transition: opacity 0.3s; mix-blend-mode: screen;
       background:
-        radial-gradient(circle at var(--mx) var(--my), rgba(255,255,255,0.55), transparent 42%),
-        repeating-linear-gradient(115deg, rgba(255,94,94,0.25) 0 6%, rgba(255,243,94,0.25) 6% 12%, rgba(107,255,122,0.25) 12% 18%, rgba(94,242,255,0.25) 18% 24%, rgba(255,94,200,0.25) 24% 30%);
-      background-size: 100% 100%, 300% 300%; background-position: center, var(--mx) var(--my);
+        radial-gradient(circle at var(--mx) var(--my), rgba(255,255,255,0.16), transparent 45%),
+        linear-gradient(115deg, transparent 30%, rgba(62,240,255,0.10) 45%, transparent 60%);
+      background-size: 100% 100%, 250% 250%; background-position: center, var(--mx) var(--my);
     }
-    .top { display: flex; align-items: center; gap: 12px; }
-    .emoji { font-size: 44px; line-height: 1; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.5)); transform: translateZ(30px); }
-    .card h3 { margin: 0; font: bold 25px/1.1 var(--fun); }
-    .badge { display: inline-block; font: bold 11px var(--sans); letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; margin-top: 4px;
-      color: #07061a; background: var(--lime); }
-    .badge.cli { background: var(--yellow); }
-    .tagline { margin: 0; color: var(--cyan); font-style: italic; }
-    .desc { margin: 0; color: #dcd8f7; font-size: 15px; }
-    .said { font: 12.5px/1.5 var(--mono); background: rgba(0,0,0,0.45); border: 1px dashed rgba(198,255,77,0.4); color: var(--lime); border-radius: 10px; padding: 9px 11px; }
-    .said b { display: block; color: var(--pink); font: bold 11px var(--sans); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 3px; }
-    .tags { font-size: 12px; color: var(--muted); }
-    .btns { display: flex; gap: 10px; margin-top: auto; padding-top: 6px; }
-    .btns a { flex: 1; text-align: center; text-decoration: none; font: bold 14px var(--fun); padding: 9px 10px; border-radius: 10px; color: var(--text);
-      border: 2px solid rgba(255,255,255,0.25); transition: transform 0.15s, box-shadow 0.15s; }
-    .btns a.primary { background: linear-gradient(90deg, var(--pink), #8a7dff); border-color: transparent; }
-    .btns a:hover { transform: translateY(-2px); box-shadow: 0 6px 18px -6px var(--pink); }
+    .pins { height: 14px; margin: 8px 10px 0; border-radius: 2px 2px 0 0; background: #0b0c0f;
+      box-shadow: inset 0 0 0 1px #000; position: relative; }
+    .pins::after { content: ''; position: absolute; inset: 3px 6px 0; background: repeating-linear-gradient(90deg, #8a6a1f 0 4px, transparent 4px 8px); opacity: 0.75; }
+    .top { display: flex; align-items: center; gap: 14px; }
+    .emoji { font-size: 40px; line-height: 1; width: 56px; height: 56px; display: grid; place-items: center; flex: none;
+      background: #000; border: 1px solid #262b33; border-radius: 6px; transform: translateZ(30px); }
+    .card h3 { margin: 0 0 7px; color: #f2f7fb; }
+    .card h3 svg { height: 19px; width: auto; max-width: 100%; }
+    .badge { display: inline-flex; align-items: center; gap: 6px; font: bold 11px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--neon); }
+    .badge::before { content: ''; width: 7px; height: 7px; background: currentColor; box-shadow: 0 0 6px currentColor; }
+    .badge.cli { color: var(--amber); }
+    .tagline { margin: 0; color: var(--neon); font: 14px var(--mono); }
+    .desc { margin: 0; color: #c3ccd6; font-size: 15px; }
+    .said { font: 12.5px/1.5 var(--mono); background: #000; border-left: 2px solid var(--amber); color: #d9c48f; padding: 9px 11px; }
+    .said b { display: block; color: var(--amber); font: bold 10.5px var(--mono); letter-spacing: 0.16em; text-transform: uppercase; margin-bottom: 3px; }
+    .tags { font: 12px var(--mono); color: var(--muted); }
+    .btns { display: flex; gap: 10px; margin-top: auto; padding-top: 8px; }
+    .btns a { flex: 1; text-align: center; text-decoration: none; font: bold 13px var(--mono); letter-spacing: 0.12em; text-transform: uppercase;
+      padding: 10px 10px 9px; border-radius: 6px; color: var(--text); background: #1a1e25; border: 1px solid #333a45;
+      box-shadow: 0 3px 0 #000; transition: transform 0.08s, box-shadow 0.08s, border-color 0.2s; }
+    .btns a.primary { color: #001316; background: var(--neon); border-color: var(--neon); box-shadow: 0 3px 0 var(--neon-dim), 0 0 16px -4px var(--neon); }
+    .btns a:hover { border-color: var(--neon); }
+    .btns a:active { transform: translateY(3px); box-shadow: 0 0 0 #000; }
 
     /* ---------- webring ---------- */
-    .ring { margin: 46px auto 0; max-width: 560px; text-align: center; border: 2px ridge rgba(94,242,255,0.6); border-radius: 14px; padding: 14px 16px;
-      background: rgba(7,6,26,0.7); backdrop-filter: blur(6px); }
-    .ring .label { font: bold 15px var(--fun); color: var(--yellow); }
-    .ring .row { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
-    .ring button { font: bold 13px var(--fun); color: var(--text); background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.25); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
-    .ring button:hover { border-color: var(--cyan); color: var(--cyan); }
-    .ring .now { font: 13px var(--mono); color: var(--muted); min-width: 150px; }
+    .ring { margin: 50px auto 0; max-width: 560px; text-align: center; border: 1px solid #262b33; border-radius: 10px; padding: 14px 16px;
+      background: rgba(5,6,8,0.85); }
+    .ring .label { font: bold 12px var(--mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--amber); }
+    .ring .row { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+    .ring button { font: bold 12px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--text); background: #1a1e25;
+      border: 1px solid #333a45; border-radius: 6px; padding: 8px 12px; cursor: pointer; box-shadow: 0 3px 0 #000; }
+    .ring button:hover { border-color: var(--neon); color: var(--neon); }
+    .ring button:active { transform: translateY(3px); box-shadow: none; }
+    .ring .now { font: 13px var(--mono); color: var(--muted); min-width: 160px; }
     .card.ping { animation: ping 1.2s ease-out; }
-    @keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(255,228,94,0.9); } 100% { box-shadow: 0 0 0 26px rgba(255,228,94,0); } }
+    @keyframes ping { 0% { outline: 2px solid rgba(62,240,255,0.9); outline-offset: 0; } 100% { outline: 2px solid rgba(62,240,255,0); outline-offset: 22px; } }
 
     /* ---------- footer ---------- */
     footer { text-align: center; padding: 40px 0 56px; color: var(--muted); font-size: 13px; }
     .counter { display: inline-flex; gap: 3px; vertical-align: middle; margin: 0 4px; }
-    .counter b { font: bold 16px var(--mono); color: #ff4d4d; background: #000; border: 1px solid #333; padding: 1px 5px; border-radius: 3px; text-shadow: 0 0 8px #ff4d4d; }
+    .counter b { font: bold 16px var(--mono); color: var(--red); background: #000; border: 1px solid #2a2a2a; padding: 1px 5px; border-radius: 2px; text-shadow: 0 0 8px var(--red); }
     .badges { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 20px 0 14px; }
-    .b88 { width: 88px; height: 31px; display: grid; place-items: center; font: bold 9.5px/1.05 var(--sans); text-align: center; letter-spacing: 0.02em;
-      border: 1px solid; border-color: #fff #555 #555 #fff; color: #000; }
+    .b88 { width: 88px; height: 31px; display: grid; place-items: center; font: bold 9px/1.1 var(--mono); text-align: center; letter-spacing: 0.04em;
+      background: #000; border: 1px solid currentColor; }
     footer p { margin: 6px 0; }
 
     @media (max-width: 600px) {
-      header { padding: 40px 0 18px; }
-      .lede { font-size: 16.5px; }
+      .hud { font-size: 10.5px; letter-spacing: 0.08em; }
+      .led { font-size: 14px; }
+      header { padding: 24px 0 18px; }
+      .lede { font-size: 16px; }
       .prompt { max-width: 100%; font-size: 13px; text-align: left; }
+      .coin { padding: 12px 18px; }
       .marquee { margin-top: 24px; }
-      .grid { gap: 22px; }
-      .card .in { padding: 18px 16px 16px; }
-      .btns a { padding: 11px 10px; } /* bigger tap targets */
+      .section svg { height: 14px; }
+      .grid { gap: 24px; }
+      .card .in { padding: 16px 14px 14px; }
+      .btns a { padding: 12px 8px 11px; } /* bigger tap targets */
       .ring .row { display: grid; grid-template-columns: 1fr 1fr 1fr; }
       .ring .now { grid-column: 1 / -1; order: -1; }
-      .ring button { padding: 9px 8px; }
+      .ring button { padding: 11px 8px; }
       .badges { display: grid; grid-template-columns: repeat(2, 88px); justify-content: center; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .rainbow, .marquee div, .caret, .card.ping { animation: none; }
+      .marquee div, .caret, .card.ping, .coin, .section .arrow { animation: none; }
       .card { transform: none !important; }
     }
   </style>
@@ -135,34 +173,41 @@
 <body>
   <canvas id="stars" aria-hidden="true"></canvas>
   <div class="wrap">
+    <div class="hud" aria-hidden="true">
+      <div><small>1UP</small><span class="led" id="hud-visits">000000</span></div>
+      <div><small>GAMES</small><span class="led" id="hud-games">00</span></div>
+      <div><small>CREDIT</small><span class="led" id="hud-credit">0</span></div>
+    </div>
+
     <header>
       <span class="uc"><span>🚧 FOREVER UNDER CONSTRUCTION 🚧</span></span>
-      <h1><span class="rainbow">bad</span><s>prompts</s></h1>
+      <h1 id="logo"><span class="sr">badprompts</span></h1>
       <p class="lede">Small, silly, occasionally useful projects built with AI. Each one started as a <em>questionable prompt</em> and somehow shipped anyway.</p>
       <div class="prompt">&gt; make it realistic but also funny<span class="caret"></span></div>
+      <button class="coin" id="coin">INSERT COIN</button>
     </header>
 
     <div class="marquee" aria-hidden="true"><div id="marquee"></div></div>
 
-    <h2 class="section">my projects</h2>
+    <h2 class="section" id="select"><span class="arrow" aria-hidden="true">►</span><span class="sr">Select your game</span><span id="select-px"></span><span class="arrow" aria-hidden="true">◄</span></h2>
     <main class="grid" id="grid"></main>
 
     <nav class="ring" aria-label="badprompts webring">
-      <div class="label">⭐ the badprompts webring ⭐</div>
+      <div class="label">◆ the badprompts webring ◆</div>
       <div class="row">
         <button id="prev">◄ prev</button>
         <button id="rand">random</button>
-        <span class="now" id="now">pick a site</span>
+        <span class="now" id="now">pick a game</span>
         <button id="next">next ►</button>
       </div>
     </nav>
 
     <footer>
       <div class="badges" aria-hidden="true">
-        <span class="b88" style="background:linear-gradient(#c6ff4d,#7bd31f)">BUILT WITH<br>BAD PROMPTS</span>
-        <span class="b88" style="background:linear-gradient(#5ef2ff,#2a9fd6)">VIBE<br>CODED</span>
-        <span class="b88" style="background:linear-gradient(#ffe45e,#ffb020)">NO GUESTBOOK<br>(yet)</span>
-        <span class="b88" style="background:linear-gradient(#ff5ec8,#b44dff);color:#fff">BEST VIEWED<br>WITH EYES</span>
+        <span class="b88" style="color:var(--neon)">BUILT WITH<br>BAD PROMPTS</span>
+        <span class="b88" style="color:var(--amber)">VIBE<br>CODED</span>
+        <span class="b88" style="color:var(--red)">NO GUESTBOOK<br>(yet)</span>
+        <span class="b88" style="color:#cfd6de">BEST VIEWED<br>WITH EYES</span>
       </div>
       <p>You've been here <span class="counter" id="counter"></span> times. (That number lives in your browser, not on a server.)</p>
       <p>Made by a human with too many ideas, built mostly by AI · <a href="https://github.com/chipsforbeer" target="_blank" rel="noopener">github.com/chipsforbeer</a></p>
@@ -234,14 +279,60 @@
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // ---------- cards ----------
+    // ---------- tiny 5x7 pixel font, drawn as SVG (no font files) ----------
+    const FONT = {
+      A: '01110 10001 10001 11111 10001 10001 10001', B: '11110 10001 10001 11110 10001 10001 11110',
+      C: '01111 10000 10000 10000 10000 10000 01111', D: '11110 10001 10001 10001 10001 10001 11110',
+      E: '11111 10000 10000 11110 10000 10000 11111', F: '11111 10000 10000 11110 10000 10000 10000',
+      G: '01111 10000 10000 10111 10001 10001 01111', H: '10001 10001 10001 11111 10001 10001 10001',
+      I: '11111 00100 00100 00100 00100 00100 11111', J: '00111 00010 00010 00010 00010 10010 01100',
+      K: '10001 10010 10100 11000 10100 10010 10001', L: '10000 10000 10000 10000 10000 10000 11111',
+      M: '10001 11011 10101 10101 10001 10001 10001', N: '10001 11001 10101 10011 10001 10001 10001',
+      O: '01110 10001 10001 10001 10001 10001 01110', P: '11110 10001 10001 11110 10000 10000 10000',
+      Q: '01110 10001 10001 10001 10101 10010 01101', R: '11110 10001 10001 11110 10100 10010 10001',
+      S: '01111 10000 10000 01110 00001 00001 11110', T: '11111 00100 00100 00100 00100 00100 00100',
+      U: '10001 10001 10001 10001 10001 10001 01110', V: '10001 10001 10001 10001 10001 01010 00100',
+      W: '10001 10001 10001 10101 10101 10101 01010', X: '10001 10001 01010 00100 01010 10001 10001',
+      Y: '10001 10001 01010 00100 00100 00100 00100', Z: '11111 00001 00010 00100 01000 10000 11111',
+      '!': '00100 00100 00100 00100 00100 00000 00100', '-': '00000 00000 00000 11111 00000 00000 00000',
+    };
+    function pixels(text) {
+      const out = []; let x = 0;
+      for (const ch of text.toUpperCase()) {
+        if (ch === ' ') { x += 4; continue; }
+        const g = FONT[ch]; if (!g) continue;
+        g.split(' ').forEach((row, y) => [...row].forEach((b, c) => { if (b === '1') out.push([x + c, y]); }));
+        x += 6;
+      }
+      return { cells: out, w: Math.max(1, x - 1) };
+    }
+    const rects = (cells, dx = 0, dy = 0) => cells.map(([x, y]) => `<rect x="${x + dx}" y="${y + dy}" width="0.9" height="0.9"/>`).join('');
+    function px(text, { cls = '', fill = 'currentColor', shadow = null, strike = null } = {}) {
+      const { cells, w } = pixels(text);
+      const pad = shadow ? 0.45 : 0;
+      return `<svg class="px ${cls}" viewBox="0 0 ${w + pad} ${7 + pad}" aria-hidden="true">
+        ${fill.startsWith('url') ? `<defs><linearGradient id="g-${cls}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="7">
+          <stop offset="0" stop-color="#d8fdff"/><stop offset="0.45" stop-color="#3ef0ff"/><stop offset="1" stop-color="#1d5cff"/></linearGradient></defs>` : ''}
+        ${shadow ? `<g fill="${shadow}">${rects(cells, 0.45, 0.45)}</g>` : ''}
+        <g fill="${fill}">${rects(cells)}</g>
+        ${strike ? `<rect x="-0.5" y="3" width="${w + 1}" height="0.9" fill="${strike}"/>` : ''}
+      </svg>`;
+    }
+
+    // ---------- logo + headings ----------
+    document.getElementById('logo').insertAdjacentHTML('beforeend',
+      px('bad', { cls: 'bad', fill: 'url(#g-bad)', shadow: '#0a2350' }) +
+      px('prompts', { cls: 'prompts', fill: '#5d6672', strike: '#ff3b3b' }));
+    document.getElementById('select-px').innerHTML = px('select your game');
+
+    // ---------- cartridges ----------
     const grid = document.getElementById('grid');
     grid.innerHTML = PROJECTS.map((p, i) => `
       <article class="card" id="p${i}">
         <div class="in">
           <div class="top">
             <span class="emoji" aria-hidden="true">${p.emoji}</span>
-            <div><h3>${esc(p.title)}</h3><span class="badge ${p.status === 'CLI' ? 'cli' : ''}">${esc(p.status)}</span></div>
+            <div><h3><span class="sr">${esc(p.title)}</span>${px(p.title)}</h3><span class="badge ${p.status === 'CLI' ? 'cli' : ''}">${esc(p.status)}</span></div>
           </div>
           <p class="tagline">${esc(p.tagline)}</p>
           <p class="desc">${esc(p.desc)}</p>
@@ -250,9 +341,10 @@
           <div class="tags">${p.tags.map((t) => '#' + esc(t.replace(/\s+/g, ''))).join('  ')}</div>
           <div class="btns">${p.links.map((l) => `<a class="${l.primary ? 'primary' : ''}" href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('')}</div>
         </div>
+        <div class="pins" aria-hidden="true"></div>
       </article>`).join('');
 
-    // 3D tilt + holo foil that follows the mouse (touch scrolling would make it twitch)
+    // 3D tilt + glare that follows the mouse (touch scrolling would make it twitch)
     if (!reduced) {
       grid.querySelectorAll('.card').forEach((c) => {
         c.addEventListener('pointermove', (e) => {
@@ -264,7 +356,7 @@
           c.style.setProperty('--rx', `${(0.5 - y) * 14}deg`);
           c.style.setProperty('--mx', `${x * 100}%`);
           c.style.setProperty('--my', `${y * 100}%`);
-          c.style.setProperty('--o', '0.6');
+          c.style.setProperty('--o', '1');
         });
         c.addEventListener('pointerleave', () => {
           c.classList.remove('live');
@@ -275,8 +367,8 @@
       });
     }
 
-    // On touch screens there is no hover, so the foil follows scrolling instead:
-    // the sheen sweeps across each card and it rocks slightly as it passes the middle of the screen.
+    // On touch screens there is no hover, so the glare follows scrolling instead:
+    // it sweeps across each cartridge, which rocks slightly as it passes the middle of the screen.
     const touch = matchMedia('(hover: none)').matches;
     if (touch && !reduced) {
       const cards = [...grid.querySelectorAll('.card')];
@@ -291,7 +383,7 @@
           c.style.setProperty('--rx', `${d * 7}deg`);
           c.style.setProperty('--mx', `${(1 - k) * 100}%`);
           c.style.setProperty('--my', `${k * 100}%`);
-          c.style.setProperty('--o', String(0.55 * (1 - Math.abs(d) * 0.6)));
+          c.style.setProperty('--o', String(0.9 * (1 - Math.abs(d) * 0.6)));
         }
       };
       addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(holo); } }, { passive: true });
@@ -299,8 +391,32 @@
     }
 
     // ---------- marquee ----------
-    const msg = ' ✦ welcome to badprompts!!! ✦ every project here started as a questionable prompt ✦ no prompts were harmed. several were badly written. ✦ sign my guestbook (there is no guestbook) ✦ hover a card, it is holographic ✦';
+    const msg = ' ◆ welcome to badprompts ◆ every game here started as a questionable prompt ◆ no prompts were harmed. several were badly written. ◆ sign my guestbook (there is no guestbook) ◆ hover a cartridge, it tilts ◆ insert coin to continue ◆';
     document.getElementById('marquee').textContent = msg + msg;
+
+    // ---------- HUD, coin slot ----------
+    document.getElementById('hud-games').textContent = String(PROJECTS.length).padStart(2, '0');
+    let credits = 0, audio;
+    function blip() { // two-note coin sound, only ever after a click
+      try {
+        audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+        const t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
+        o.type = 'square'; o.frequency.setValueAtTime(988, t); o.frequency.setValueAtTime(1319, t + 0.08);
+        g.gain.setValueAtTime(0.06, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+        o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.36);
+      } catch {}
+    }
+    const coin = document.getElementById('coin');
+    coin.onclick = () => {
+      blip();
+      if (credits > 0 && coin.textContent === 'PRESS START') {
+        document.getElementById('select').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+        return;
+      }
+      credits = Math.min(9, credits + 1);
+      document.getElementById('hud-credit').textContent = credits;
+      coin.textContent = 'PRESS START';
+    };
 
     // ---------- webring ----------
     let ring = -1;
@@ -319,45 +435,52 @@
     // ---------- personal hit counter (localStorage) ----------
     let visits = 1;
     try { visits = +(localStorage.getItem('bp_visits') || 0) + 1; localStorage.setItem('bp_visits', visits); } catch {}
-    document.getElementById('counter').innerHTML = String(visits).padStart(6, '0').split('').map((d) => `<b>${d}</b>`).join('');
+    const digits = String(visits).padStart(6, '0');
+    document.getElementById('counter').innerHTML = digits.split('').map((d) => `<b>${d}</b>`).join('');
+    document.getElementById('hud-visits').textContent = digits;
 
-    // ---------- starfield + sparkle cursor trail ----------
+    // ---------- starfield (drifts down like a vertical shooter) + pixel cursor trail ----------
     const cv = document.getElementById('stars'), ctx = cv.getContext('2d');
-    let W, H, stars = [], sparks = [];
+    let W, H, stars = [], trail = [];
     function size() {
       const d = Math.min(devicePixelRatio || 1, 2);
       W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0);
-      stars = Array.from({ length: Math.round(W * H / 4500) }, () => ({ x: Math.random() * W, y: Math.random() * H, z: Math.random() * 0.9 + 0.1, t: Math.random() * 6 }));
+      stars = Array.from({ length: Math.round(W * H / 4500) }, () => ({ x: Math.random() * W, y: Math.random() * H, z: Math.random() * 0.9 + 0.1, t: Math.random() * 6, c: Math.random() < 0.15 ? '#3ef0ff' : '#ffffff' }));
+      if (reduced) draw(0);
     }
-    size(); addEventListener('resize', size);
-    const COLORS = ['#ff5ec8', '#ffe45e', '#c6ff4d', '#5ef2ff', '#ffffff'];
     if (!reduced) addEventListener('pointermove', (e) => {
-      for (let k = 0; k < 2; k++) sparks.push({ x: e.clientX, y: e.clientY, vx: (Math.random() - 0.5) * 1.6, vy: Math.random() * -1.2, life: 1, c: COLORS[(Math.random() * COLORS.length) | 0] });
-      if (sparks.length > 160) sparks.splice(0, sparks.length - 160);
+      if (e.pointerType === 'touch') return;
+      trail.push({ x: Math.round(e.clientX / 3) * 3, y: Math.round(e.clientY / 3) * 3, life: 1 });
+      if (trail.length > 40) trail.shift();
     });
-    function star4(x, y, r) { ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r * 0.25, y - r * 0.25); ctx.lineTo(x + r, y); ctx.lineTo(x + r * 0.25, y + r * 0.25); ctx.lineTo(x, y + r); ctx.lineTo(x - r * 0.25, y + r * 0.25); ctx.lineTo(x - r, y); ctx.lineTo(x - r * 0.25, y - r * 0.25); ctx.closePath(); ctx.fill(); }
-    let last = performance.now();
-    function frame(t) {
-      const dt = Math.min(0.05, (t - last) / 1000); last = t;
+    let last = performance.now(), drift = 0;
+    function draw(dt) {
       ctx.clearRect(0, 0, W, H);
+      drift += dt * 14;
       const sy = scrollY;
       for (const s of stars) {
         s.t += dt * (0.6 + s.z);
-        const y = ((s.y - sy * s.z * 0.35) % H + H) % H; // parallax on scroll
-        ctx.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(s.t)) * s.z;
-        ctx.fillStyle = '#fff';
-        ctx.fillRect(s.x, y, s.z * 1.8, s.z * 1.8);
+        const y = ((s.y + drift * s.z - sy * s.z * 0.35) % H + H) % H; // drift + parallax on scroll
+        ctx.globalAlpha = 0.3 + 0.6 * Math.abs(Math.sin(s.t)) * s.z;
+        ctx.fillStyle = s.c;
+        const sz = s.z > 0.75 ? 2 : 1;
+        ctx.fillRect(Math.round(s.x), Math.round(y), sz, sz);
       }
-      for (const p of sparks) {
-        p.x += p.vx; p.y += p.vy; p.vy += 0.05; p.life -= dt * 1.4;
+      for (const p of trail) {
+        p.life -= dt * 2.2;
         if (p.life <= 0) continue;
-        ctx.globalAlpha = p.life; ctx.fillStyle = p.c; star4(p.x, p.y, 2 + p.life * 4);
+        ctx.globalAlpha = p.life * 0.7; ctx.fillStyle = '#3ef0ff'; ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
       }
-      sparks = sparks.filter((p) => p.life > 0);
+      trail = trail.filter((p) => p.life > 0);
       ctx.globalAlpha = 1;
-      if (!reduced) requestAnimationFrame(frame);
     }
-    requestAnimationFrame(frame);
+    size(); addEventListener('resize', size);
+    function frame(t) {
+      const dt = Math.min(0.05, (t - last) / 1000); last = t;
+      draw(dt);
+      requestAnimationFrame(frame);
+    }
+    if (!reduced) requestAnimationFrame(frame);
   </script>
 </body>
 </html>
