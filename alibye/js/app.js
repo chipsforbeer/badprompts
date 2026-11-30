@@ -155,7 +155,8 @@ async function run() {
   log(`<b>${total.toLocaleString()}</b> records scanned · <b>${res.matched}</b> passed both gates · ${res.rejected.length} near-misses logged`);
   log(`ranked <b>${res.excuses.length}</b> excuses${res.quiet ? ' · quiet day: no hard evidence' : ''}${res.feedsDown ? ' · most feeds down' : ''}`, res.quiet ? 'warn' : 'ok');
 
-  await drawn;
+  // Animations pause in background tabs; never let the route drawing hold up the results.
+  await Promise.race([drawn, new Promise((r) => setTimeout(r, 2500))]);
   $('#scan').hidden = true;
   const pts = [
     ...res.rejected.map((r) => ({ coord: r.inc.coord, tier: 'miss', title: `${r.inc.title} · ${r.reason}` })),
