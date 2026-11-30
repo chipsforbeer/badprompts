@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Alibye · Excuse Validation Engine</title>
+  <meta name="description" content="Over-engineered, evidence-backed excuses for being late in Taipei, built on live open government data.">
+  <meta name="theme-color" content="#0a0e13">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230a0e13'/%3E%3Cpath d='M3 12 8 3l5 9H3z' fill='none' stroke='%2339d98a' stroke-width='1.6'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">▲</span>
+      <div>
+        <h1>ALIBYE</h1>
+        <p class="sub">Ultimate Excuse Validation Engine <span class="ver">v0.1 · Taipei</span></p>
+      </div>
+    </div>
+    <div class="status">
+      <span class="clock" id="clock">--:--:--</span>
+      <span class="budget" id="budget" title="TDX API calls used today (free plan)">TDX --/--</span>
+    </div>
+  </header>
+
+  <main class="grid">
+    <form class="panel inputs" id="form" autocomplete="off">
+      <h2 class="panel-title">01 · Incident parameters</h2>
+
+      <div class="route">
+        <label class="field">
+          <span>From</span>
+          <input id="from" list="stations" placeholder="MRT station" required>
+        </label>
+        <button type="button" class="icon-btn" id="swap" aria-label="Swap from and to">⇅</button>
+        <label class="field">
+          <span>To</span>
+          <input id="to" list="stations" placeholder="MRT station" required>
+        </label>
+      </div>
+      <button type="button" class="link-btn" id="locate">◎ Use nearest station to me</button>
+      <datalist id="stations"></datalist>
+
+      <fieldset class="field">
+        <legend>How you travel</legend>
+        <div class="chips" id="mode"></div>
+      </fieldset>
+
+      <label class="field">
+        <span>Minutes late <output id="late-out">15</output></span>
+        <input type="range" id="late" min="1" max="90" value="15">
+      </label>
+
+      <fieldset class="field">
+        <legend>Late for</legend>
+        <div class="chips" id="context"></div>
+      </fieldset>
+
+      <fieldset class="field">
+        <legend>Tone</legend>
+        <div class="chips" id="tone"></div>
+      </fieldset>
+
+      <fieldset class="field">
+        <legend>Message language</legend>
+        <div class="chips" id="lang"></div>
+      </fieldset>
+
+      <button class="run" id="run" type="submit">Run alibi analysis</button>
+      <p class="fine">Your route never leaves this page except as feed names. Scoring runs in your browser.</p>
+    </form>
+
+    <section class="results" id="results" aria-live="polite">
+      <div class="panel log-panel">
+        <h2 class="panel-title">02 · Pipeline</h2>
+        <pre class="log" id="log">Awaiting parameters. Pick a route and press Run.</pre>
+        <div class="feeds" id="feeds"></div>
+      </div>
+      <div id="summary"></div>
+      <div id="excuses"></div>
+      <div id="audit"></div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p><strong>Every hard and soft excuse cites real public data.</strong> Nothing is invented; unbacked excuses are labelled as such. You are the only variable.</p>
+    <p class="attrib" id="attrib">Data: 交通部運輸資料流通服務平臺 (TDX) · 交通部中央氣象署 · 國家災害防救科技中心 · 臺北市政府工務局 · 臺北市政府交通局 · 交通部高速公路局. Released under the <a href="https://data.gov.tw/license" target="_blank" rel="noopener">Open Government Data License v1.0</a>. Data is for reference only.</p>
+    <p><a href="../">← badprompts</a></p>
+  </footer>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
