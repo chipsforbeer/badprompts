@@ -1,17 +1,15 @@
-import { haversine, mapLink } from './geo.js';
+import { haversine } from './geo.js';
 import { buildNetwork, findPath } from './route.js';
 import { FEED_INFO, loadFeed } from './feeds.js';
 import { MODES, CONTEXTS, analyse, feedsFor } from './score.js';
-import { message, headline } from './messages.js';
 import { initMap } from './map.js';
 import { buildFacts, fetchSpin, renderSpin, renderSpinLoading } from './spin.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ABSURD = { mild: 'Mild', wild: 'Wild', cosmic: 'Cosmic' };
-const TONE_FOR = { mild: 'dramatic', wild: 'unhinged', cosmic: 'unhinged' }; // template fallback
+const TONE_FOR = { mild: 'dramatic', wild: 'unhinged', cosmic: 'unhinged' }; // feeds the emotional score that orders the facts
 const LANGS = { zh: '中文', en: 'English', both: 'Both' };
-const TIER = { hard: 'HARD EVIDENCE', soft: 'SOFT EVIDENCE', unbacked: 'UNBACKED' };
 const HKEY = 'alibye_history', LKEY = 'alibye_last';
 
 let net, stationData, mapApi = null;
@@ -74,7 +72,7 @@ async function init() {
   $('#locate').addEventListener('click', locate);
   $('#form').addEventListener('submit', (e) => { e.preventDefault(); run(); });
   $('#spin').addEventListener('fact', (ev) => { if (ev.detail.coord) mapReady()?.focus([ev.detail.coord]); });
-  $('#spin').addEventListener('copied', () => toast('Copied. Every highlighted bit is real.'));
+  $('#spin').addEventListener('copied', (ev) => { (ev.detail || []).forEach(remember); toast('Copied. Every highlighted bit is real.'); });
   refreshBudget();
   // The map library is ~1 MB: load it after the form is usable.
   (window.requestIdleCallback || setTimeout)(() => initMap($('#map')).then((m) => { mapApi = m; }).catch(() => { $('#map-status').textContent = 'Map unavailable'; }));
@@ -111,7 +109,7 @@ async function run() {
   localStorage.setItem(LKEY, JSON.stringify({ ...q, now: undefined }));
 
   $('#run').disabled = true; $('#run').textContent = 'Analysing…';
-  $('#summary').innerHTML = $('#spin').innerHTML = $('#excuses').innerHTML = $('#audit').innerHTML = '';
+  $('#summary').innerHTML = $('#spin').innerHTML = $('#audit').innerHTML = '';
   $('#log').innerHTML = ''; t0 = performance.now();
   if (innerWidth < 900) $('#results').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 
@@ -165,7 +163,6 @@ async function run() {
   mapReady()?.showIncidents(pts);
   $('#map-status').textContent += ` · ${pts.filter((p) => p.coord && p.tier !== 'miss').length} plotted`;
   renderSummary(res, total);
-  renderExcuses(res.excuses, q);
   renderAudit(res.rejected);
   await spin(res, q, routes);
   done();
@@ -183,8 +180,9 @@ async function spin(res, q, routes) {
     log(`llm: <b>${esc(out.model)}</b> · ${out.excuses.length} outlandish excuses · ${cited}/${facts.length} facts cited · ${(out.ms / 1000).toFixed(1)} s${out.cached ? ' (cached)' : ''}`, 'ok');
     renderSpin($('#spin'), out, refs, q.lang);
   } catch (e) {
-    log(`llm: ${esc(e.message)} · showing template excuses only`, 'warn');
-    $('#spin').innerHTML = `<p class="banner quiet">The spin engine is resting (${esc(e.message)}). The plain evidence-backed excuses are below.</p>`;
+    log(`llm: ${esc(e.message)}`, 'err');
+    $('#spin').innerHTML = `<div class="panel spin-panel spin-retry"><p>The spin engine didn't answer (${esc(e.message)}). The facts are still on the map.</p><button class="btn" type="button">Try again</button></div>`;
+    $('#spin button').onclick = () => spin(res, q, routes);
   }
 }
 function reportFeed(n, f) {
@@ -219,68 +217,7 @@ function renderSummary(res, total) {
     <div class="stat"><b style="color:var(--hard)">${n('hard')}</b><span>Hard alibis</span></div>
     <div class="stat"><b style="color:var(--soft)">${n('soft')}</b><span>Soft alibis</span></div>
     ${res.feedsDown ? '<p class="banner down">Most data feeds are down. Showing what survived plus clearly labelled unbacked excuses.</p>'
-      : res.quiet ? '<p class="banner quiet">Quiet day: nothing major is happening on your route. These excuses lean on small real signals.</p>' : ''}
-  </div>`;
-}
-
-const meter = (label, v, c, why) => `<details class="meter"><summary><span>${label}</span><span class="bar"><i style="width:${v}%;--c:${c}"></i></span><span class="val">${v}</span></summary><p>${esc(why)}</p></details>`;
-const fmt = (ms) => {
-  if (!ms) return '—';
-  const far = Math.abs(ms - Date.now()) > 180 * 86400e3;
-  return new Date(ms).toLocaleString('en-GB', { timeZone: 'Asia/Taipei', month: 'short', day: 'numeric', ...(far ? { year: 'numeric' } : { hour: '2-digit', minute: '2-digit' }) });
-};
-
-function renderExcuses(list, q) {
-  $('#excuses').innerHTML = (list.length ? '<h2 class="section-title">05 · Raw evidence · plain versions</h2>' : '') + list.map((e, i) => {
-    const d = e.delay;
-    const max = Math.max(d.late, d.hi) * 1.15;
-    const msg = message(e, q.tone, q.lang, q.late);
-    return `<article class="excuse ${e.tier}" data-i="${i}">
-      <header><span class="rank">#${i + 1}</span><span class="tier">${TIER[e.tier]}</span><span class="score-total">rank <b>${e.rank}</b></span></header>
-      <h3>${esc(headline(e))}</h3>
-      <div class="meters">
-        ${meter('Believability', e.believability, 'var(--hard)', e.breakdown.believability)}
-        ${meter('Emotional', e.emotional, '#60a5fa', e.breakdown.emotional)}
-        ${meter('Blowback risk', e.blowback, 'var(--bad)', e.breakdown.blowback)}
-        ${meter('Checkability', e.checkability, 'var(--soft)', e.breakdown.checkability)}
-      </div>
-      <div class="budget-box">
-        <div class="budget-label"><span>Delay budget: supports ${d.lo}–${d.hi} min</span>${d.shortfall ? `<span class="short">Shortfall ${d.shortfall} min</span>` : '<span class="covered">Covers your delay</span>'}</div>
-        <div class="track"><span class="band" style="left:${(d.lo / max) * 100}%;width:${Math.max(1, ((d.hi - d.lo) / max) * 100)}%"></span><span class="late" style="left:${(d.late / max) * 100}%" data-label="you: ${d.late} min"></span></div>
-      </div>
-      <textarea class="msg" rows="4" aria-label="Message to send">${esc(msg)}</textarea>
-      <div class="actions">
-        <button class="btn primary" data-act="copy">Copy</button>
-        <a class="btn line" data-act="line" href="https://line.me/R/share?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">LINE</a>
-        ${navigator.share ? '<button class="btn" data-act="share">Share…</button>' : ''}
-      </div>
-      <details class="evidence"><summary>Evidence (${e.items.length})</summary>${e.items.map(evidence).join('')}</details>
-    </article>`;
-  }).join('') || '<p class="banner quiet">No excuses generated.</p>';
-
-  document.querySelectorAll('.excuse').forEach((card) => {
-    const e = list[Number(card.dataset.i)];
-    const text = () => card.querySelector('.msg').value;
-    card.querySelector('h3').onclick = () => {
-      mapReady()?.focus(e.items.map((it) => it.inc.coord));
-      $('.map-panel').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
-    };
-    card.querySelector('[data-act=copy]').onclick = async () => { await navigator.clipboard.writeText(text()); remember(e.items[0].inc.kind); toast('Copied. Good luck.'); };
-    card.querySelector('[data-act=line]').onclick = () => remember(e.items[0].inc.kind);
-    const sh = card.querySelector('[data-act=share]');
-    if (sh) sh.onclick = async () => { try { await navigator.share({ text: text() }); remember(e.items[0].inc.kind); } catch {} };
-  });
-}
-
-function evidence(it) {
-  const x = it.inc;
-  if (x.kind === 'white_lie') return `<div class="ev"><span class="src">No evidence</span><p class="t">${esc(x.en)}</p><p class="d">A personal excuse. It makes no claim about roads, transit or weather, so there is nothing to look up.</p></div>`;
-  return `<div class="ev">
-    <span class="src">${esc(x.agency)}</span>
-    <p class="t">${esc(x.title)}</p>
-    <p class="d">${esc(String(x.text).slice(0, 220))}${String(x.text).length > 220 ? '…' : ''}</p>
-    <dl><dt>Match</dt><dd>${esc(it.why)}</dd><dt>Active</dt><dd>${fmt(x.start)} → ${x.end ? fmt(x.end) : 'ongoing'}</dd><dt>Fetched</dt><dd>${fmt(it.fetchedAt)}</dd></dl>
-    <div class="links"><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.urlLabel)} ↗</a>${x.coord ? `<a href="${mapLink(x.coord)}" target="_blank" rel="noopener">Map ↗</a>` : ''}</div>
+      : res.quiet ? '<p class="banner quiet">Quiet day: nothing major on your route. The spin engine will have to work with small real things.</p>' : ''}
   </div>`;
 }
 

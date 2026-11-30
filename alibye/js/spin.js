@@ -91,7 +91,7 @@ export function renderSpin(el, out, refs, lang) {
     });
     card.querySelector('[data-act=copy]').onclick = async () => {
       await navigator.clipboard.writeText(spinPlain(e, lang));
-      card.dispatchEvent(new CustomEvent('copied', { bubbles: true }));
+      card.dispatchEvent(new CustomEvent('copied', { bubbles: true, detail: [...new Set(e.cites.map((id) => refs[Number(id.slice(1)) - 1]?.kind).filter(Boolean))] }));
     };
   });
 }

@@ -135,7 +135,7 @@ export async function initMap(el) {
       if (reduced) return;
       const t0 = performance.now();
       const step = (now) => {
-        const p = ((now - t0) % 1400) / 1400;
+        const p = Math.max(0, ((now - t0) % 1400) / 1400); // rAF time can be slightly before t0
         map.setPaintProperty('focus', 'circle-radius', 10 + 18 * p);
         map.setPaintProperty('focus', 'circle-stroke-opacity', 1 - p);
         pulse = requestAnimationFrame(step);
