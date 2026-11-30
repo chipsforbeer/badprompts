@@ -59,4 +59,41 @@ export function twd97ToWgs84(x, y) {
   return [(lon * 180) / Math.PI, (lat * 180) / Math.PI];
 }
 
+// Pre-projected polyline for fast repeated distance checks.
+export function prepLine(coords) {
+  const xs = new Float64Array(coords.length), ys = new Float64Array(coords.length);
+  coords.forEach((c, i) => { const [x, y] = xy(c); xs[i] = x; ys[i] = y; });
+  return { xs, ys, n: coords.length };
+}
+export function distToPrepped(p, L) {
+  const [px, py] = xy(p);
+  let best = Infinity;
+  for (let i = 1; i < L.n; i++) {
+    const ax = L.xs[i - 1], ay = L.ys[i - 1], dx = L.xs[i] - ax, dy = L.ys[i] - ay;
+    const len2 = dx * dx + dy * dy;
+    let t = len2 ? ((px - ax) * dx + (py - ay) * dy) / len2 : 0;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const ex = px - (ax + t * dx), ey = py - (ay + t * dy), d2 = ex * ex + ey * ey;
+    if (d2 < best) best = d2;
+  }
+  return L.n === 1 ? Math.hypot(px - L.xs[0], py - L.ys[0]) : Math.sqrt(best);
+}
+
+// Keep a point only when it is at least `m` metres from the last kept one (cheap simplification).
+export function thin(coords, m = 40) {
+  const out = [coords[0]];
+  for (let i = 1; i < coords.length - 1; i++) if (haversine(out.at(-1), coords[i]) >= m) out.push(coords[i]);
+  if (coords.length > 1) out.push(coords.at(-1));
+  return out;
+}
+
+// [minLon, minLat, maxLon, maxLat] grown by `m` metres.
+export function bbox(coords, m = 0) {
+  let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
+  for (const [x, y] of coords) { if (x < a) a = x; if (y < b) b = y; if (x > c) c = x; if (y > d) d = y; }
+  const dy = m / 111320, dx = m / (111320 * Math.cos((25 * Math.PI) / 180));
+  return [a - dx, b - dy, c + dx, d + dy];
+}
+export const inBox = (p, b) => p[0] >= b[0] && p[0] <= b[2] && p[1] >= b[1] && p[1] <= b[3];
+
 export const mapLink = (p) => `https://www.google.com/maps/search/?api=1&query=${p[1].toFixed(6)},${p[0].toFixed(6)}`;

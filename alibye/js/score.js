@@ -1,5 +1,5 @@
 // Gates + scores. Every number here is shown to the user, so keep it explainable.
-import { distToLine, haversine } from './geo.js';
+import { haversine, thin, bbox, inBox, prepLine, distToPrepped } from './geo.js';
 
 export const MODES = {
   mrt: { label: 'MRT', zh: '捷運', buffer: 500, weather: 0.5 },
@@ -28,7 +28,7 @@ export function feedsFor(mode, route) {
   const metro = [...(route?.systems || [])].map((s) => 'tdx_metro_' + s);
   return {
     mrt: [...metro, 'youbike', ...weather],
-    bus: ['tdx_bus_tpe', 'tdx_bus_ntpc', ...roads, 'tpe_news', 'youbike', ...weather],
+    bus: ['tdx_bus_tpe', 'tdx_bus_ntpc', ...roads, 'freeway', 'tpe_news', 'youbike', ...weather],
     train: ['tdx_tra', 'youbike', ...weather],
     car: [...roads, 'freeway', 'tpe_news', ...weather],
     taxi: [...roads, 'freeway', 'tpe_news', ...weather],
@@ -73,7 +73,6 @@ const r = Math.round;
 // Gate 1: does the incident touch the trip? Returns { strength 0..1, why } or { strength: 0, reject }.
 function matchRoute(inc, q) {
   const mode = MODES[q.mode];
-  const line = q.corridor;
   if (inc.kind === 'youbike_ok') return { strength: 0, reject: 'station is fine' };
 
   if (inc.scope && inc.scope.system && inc.scope.system !== 'TRA') {
@@ -102,7 +101,7 @@ function matchRoute(inc, q) {
     return q.mode === 'bus' ? { strength: 0.25, why: 'city-wide bus notice' } : { strength: 0, reject: 'not near your route' };
   }
   if (inc.kind.startsWith('youbike')) {
-    const origin = q.corridor[0], dest = q.corridor[q.corridor.length - 1];
+    const origin = q.origin, dest = q.dest;
     const dO = haversine(inc.coord, origin), dD = haversine(inc.coord, dest);
     if (inc.kind === 'youbike_empty' && dO <= 450) return { strength: q.mode === 'youbike' ? 1 : 0.7, why: `${r(dO)} m from your start`, dist: dO };
     if (inc.kind === 'youbike_full' && q.mode === 'youbike' && dD <= 450) return { strength: 0.8, why: `${r(dD)} m from your destination`, dist: dD };
@@ -111,10 +110,19 @@ function matchRoute(inc, q) {
   if (!inc.coord) return { strength: 0, reject: 'no location' };
   if (ROAD.has(inc.kind) && ['mrt', 'train'].includes(q.mode)) return { strength: 0, reject: 'road event, you were on rails' };
   const buffer = WEATHER.has(inc.kind) ? 3000 : mode.buffer;
-  let d = distToLine(inc.coord, line);
-  if (inc.verts && inc.verts.length) for (const v of inc.verts) d = Math.min(d, distToLine(v, line));
-  if (d > buffer) return { strength: 0, reject: `${(d / 1000).toFixed(1)} km off your route`, dist: d };
-  return { strength: 1 - 0.6 * (d / buffer), why: `${r(d)} m from your route`, dist: d };
+  // Check every candidate route; an incident counts if any reasonable route passes it.
+  let d = Infinity, on = null;
+  const pts = inc.verts && inc.verts.length ? [inc.coord, ...inc.verts] : [inc.coord];
+  for (const c of q.corridors) {
+    if (!pts.some((p) => inBox(p, c.box))) continue; // cheap reject before exact distance
+    let dc = distToPrepped(inc.coord, c.line);
+    // A long works site may touch the route away from its centre: check its outline when the centre is near.
+    if (dc < buffer * 4 && inc.verts && inc.verts.length) for (const v of inc.verts) if (inBox(v, c.box)) dc = Math.min(dc, distToPrepped(v, c.line));
+    if (dc < d) { d = dc; on = c; }
+  }
+  if (!on || d > buffer) return { strength: 0, reject: on ? `${(d / 1000).toFixed(1)} km off your routes` : 'far from your routes', dist: on ? d : 99999 };
+  // Alternatives count slightly less than the main route.
+  return { strength: (1 - 0.6 * (d / buffer)) * (on.main ? 1 : 0.85), why: `${r(d)} m from ${on.label}`, dist: d, route: on.key };
 }
 
 // Gate 2: active during the trip window [now - late - 45 min, now].
@@ -177,6 +185,8 @@ const WHITE_LIES = [
 // Main entry. `feeds` = results of loadFeed; q = { mode, from, to, route, corridor, late, context, tone, now }.
 export function analyse(feeds, q, history = []) {
   const matched = [], rejected = [];
+  // Thin each route and give it a search box (3 km covers the widest weather buffer).
+  q = { ...q, corridors: q.corridors.map((c) => { const coords = thin(c.coords); return { ...c, coords, line: prepLine(coords), box: bbox(coords, 3000) }; }) };
   const cwaOk = feeds.some((f) => f.name === 'cwa_warn' && f.ok);
   const NCDR_DUP = new Set(['typhoon', 'rain_warning', 'wind_warning', 'fog', 'cold', 'heat']);
   for (const f of feeds) {
@@ -191,7 +201,7 @@ export function analyse(feeds, q, history = []) {
       }
       const t = matchTime(inc, q);
       if (!t.ok) { rejected.push({ inc, reason: t.reject, d: m.dist ?? 0 }); continue; }
-      matched.push({ inc, strength: m.strength, why: m.why, fetchedAt: f.fetchedAt });
+      matched.push({ inc, strength: m.strength, why: m.why, dist: m.dist, fetchedAt: f.fetchedAt });
     }
   }
   // Best few per kind, nearest first.
@@ -221,6 +231,8 @@ export function analyse(feeds, q, history = []) {
   return {
     excuses,
     matched: matched.length,
+    // Everything on the route, one per place, strongest first: raw material for the LLM spin.
+    pool: matched.filter((m, i, a) => a.findIndex((x) => x.inc.place === m.inc.place) === i).slice(0, 24),
     rejected: rejected.sort((a, b) => a.d - b.d).filter((r, i, a) => a.findIndex((x) => x.inc.place === r.inc.place && x.reason === r.reason) === i).slice(0, 40),
     feedsDown,
     quiet: !excuses.some((e) => e.tier === 'hard'),

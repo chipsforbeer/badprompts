@@ -3,15 +3,19 @@ import { buildNetwork, findPath } from './route.js';
 import { FEED_INFO, loadFeed } from './feeds.js';
 import { MODES, CONTEXTS, analyse, feedsFor } from './score.js';
 import { message, headline } from './messages.js';
+import { initMap } from './map.js';
+import { buildFacts, fetchSpin, renderSpin, renderSpinLoading } from './spin.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const TONES = { apologetic: 'Apologetic', matter: 'Matter-of-fact', dramatic: 'Dramatic', unhinged: 'Unhinged' };
+const ABSURD = { mild: 'Mild', wild: 'Wild', cosmic: 'Cosmic' };
+const TONE_FOR = { mild: 'dramatic', wild: 'unhinged', cosmic: 'unhinged' }; // template fallback
 const LANGS = { zh: '中文', en: 'English', both: 'Both' };
 const TIER = { hard: 'HARD EVIDENCE', soft: 'SOFT EVIDENCE', unbacked: 'UNBACKED' };
 const HKEY = 'alibye_history', LKEY = 'alibye_last';
 
-let net, stationData;
+let net, stationData, mapApi = null;
+const mapReady = () => mapApi || null;
 const history = () => { try { return JSON.parse(localStorage.getItem(HKEY)) || []; } catch { return []; } };
 const remember = (kind) => {
   const h = history(); h.push({ kind, at: Date.now() });
@@ -58,7 +62,7 @@ async function init() {
   const last = (() => { try { return JSON.parse(localStorage.getItem(LKEY)) || {}; } catch { return {}; } })();
   chips($('#mode'), 'mode', Object.fromEntries(Object.entries(MODES).map(([k, m]) => [k, m.label])), last.mode || 'mrt');
   chips($('#context'), 'context', Object.fromEntries(Object.entries(CONTEXTS).map(([k, c]) => [k, c.label])), last.context || 'work');
-  chips($('#tone'), 'tone', TONES, last.tone || 'apologetic');
+  chips($('#tone'), 'absurd', ABSURD, last.absurd || 'wild');
   chips($('#lang'), 'lang', LANGS, last.lang || 'both');
   const label = (zh) => (net.nodes.has(zh) ? `${zh} ${net.nodes.get(zh).en}` : '');
   $('#from').value = label(last.from || '');
@@ -69,7 +73,11 @@ async function init() {
   $('#swap').addEventListener('click', () => { const a = $('#from').value; $('#from').value = $('#to').value; $('#to').value = a; });
   $('#locate').addEventListener('click', locate);
   $('#form').addEventListener('submit', (e) => { e.preventDefault(); run(); });
+  $('#spin').addEventListener('fact', (ev) => { if (ev.detail.coord) mapReady()?.focus([ev.detail.coord]); });
+  $('#spin').addEventListener('copied', () => toast('Copied. Every highlighted bit is real.'));
   refreshBudget();
+  // The map library is ~1 MB: load it after the form is usable.
+  (window.requestIdleCallback || setTimeout)(() => initMap($('#map')).then((m) => { mapApi = m; }).catch(() => { $('#map-status').textContent = 'Map unavailable'; }));
 }
 
 function locate() {
@@ -99,36 +107,48 @@ async function run() {
   const from = resolveStation($('#from').value), to = resolveStation($('#to').value);
   if (!from || !to) return toast('Pick both stations from the list');
   if (from === to) return toast('From and To are the same station');
-  const q = { from, to, mode: val('mode'), context: val('context'), tone: val('tone'), lang: val('lang'), late: Number($('#late').value), now: Date.now() };
+  const q = { from, to, mode: val('mode'), context: val('context'), absurd: val('absurd'), tone: TONE_FOR[val('absurd')], lang: val('lang'), late: Number($('#late').value), now: Date.now() };
   localStorage.setItem(LKEY, JSON.stringify({ ...q, now: undefined }));
 
   $('#run').disabled = true; $('#run').textContent = 'Analysing…';
-  $('#summary').innerHTML = $('#excuses').innerHTML = $('#audit').innerHTML = '';
+  $('#summary').innerHTML = $('#spin').innerHTML = $('#excuses').innerHTML = $('#audit').innerHTML = '';
   $('#log').innerHTML = ''; t0 = performance.now();
   if (innerWidth < 900) $('#results').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 
   const route = findPath(net, from, to);
   if (!route) { log('route: no path found between these stations', 'err'); return done(); }
-  q.route = route; q.corridor = route.coords;
-  log(`route: <b>${esc(from)} → ${esc(to)}</b> · ${route.stations.length} stops · ${(route.metres / 1000).toFixed(1)} km · ${[...route.counties].join(', ')}`);
-  log(`mode: <b>${MODES[q.mode].label}</b> · corridor buffer ${MODES[q.mode].buffer} m · weather factor ×${MODES[q.mode].weather}`);
+  q.route = route; q.origin = route.coords[0]; q.dest = route.coords.at(-1);
+  log(`stations: <b>${esc(from)} → ${esc(to)}</b> · ${[...route.counties].join(', ')}`);
+  $('#scan').hidden = false;
   const names = feedsFor(q.mode, route);
-  log(`dispatching ${names.length} feed requests in parallel…`);
+  const feedsP = Promise.all(names.map((n) => loadFeed(n, stationData.stations).then((f) => { reportFeed(n, f); return f; })));
   $('#feeds').innerHTML = names.map((n) => `<span class="feed" id="f-${n}"><span class="led"></span>${esc(FEED_INFO[n].label)}</span>`).join('');
 
-  const feeds = await Promise.all(names.map(async (n) => {
-    const f = await loadFeed(n, stationData.stations);
-    const led = document.querySelector(`#f-${n} .led`);
-    if (f.ok) {
-      const stale = f.state === 'stale';
-      led.className = 'led ' + (stale ? 'stale' : 'ok');
-      log(`${stale ? '⚠' : '✓'} ${esc(FEED_INFO[n].label)} · ${f.incidents.length} records · data ${ago(f.fetchedAt)} · ${f.ms} ms`, stale ? 'warn' : 'ok');
+  // Route: rails use the MRT graph; road modes ask the routing server for real roads plus alternatives.
+  let routes;
+  if (['mrt', 'train'].includes(q.mode)) {
+    routes = [{ coords: route.coords, km: +(route.metres / 1000).toFixed(1) }];
+    q.corridors = [{ key: 'A', label: 'your route', coords: route.coords, main: true }];
+    log(`route: MRT graph · ${route.stations.length} stops · ${routes[0].km} km · lines ${[...route.lines].map((l) => l.split(':')[1]).join(', ')}`);
+  } else {
+    log(`routing: requesting ${MODES[q.mode].label.toLowerCase()} routes with alternatives…`);
+    const rr = await fetchRoutes(q.origin, q.dest, q.mode);
+    if (rr) {
+      routes = rr.routes;
+      q.corridors = routes.map((r, i) => ({ key: 'ABC'[i], label: `route ${'ABC'[i]}${r.via?.length ? ` (via ${r.via.join(', ')})` : ''}`, coords: r.coords, main: i === 0 }));
+      log(`route: <b>${rr.provider}</b> ${rr.approx ? '(car route, approximate for scooter) ' : ''}· ${routes.length} option${routes.length > 1 ? 's' : ''} · ${routes.map((r, i) => `${'ABC'[i]} ${r.km} km/${r.min} min`).join(' · ')}`, 'ok');
+      q.routeAttribution = rr.attribution;
     } else {
-      led.className = 'led err';
-      log(`✗ ${esc(FEED_INFO[n].label)} · ${esc(f.error)}`, 'err');
+      routes = [{ coords: route.coords, km: +(route.metres / 1000).toFixed(1) }];
+      q.corridors = [{ key: 'A', label: 'the MRT corridor (approximate)', coords: route.coords, main: true }];
+      log('routing servers unavailable · falling back to the MRT corridor (approximate)', 'warn');
     }
-    return f;
-  }));
+  }
+  $('#map-status').textContent = `Route locked · ${routes[0].km} km${routes.length > 1 ? ` · +${routes.length - 1} alt` : ''}`;
+  const drawn = mapReady()?.showRoutes(routes, 0, { from, to }).catch(() => {});
+  log(`mode: <b>${MODES[q.mode].label}</b> · corridor buffer ${MODES[q.mode].buffer} m · weather factor ×${MODES[q.mode].weather}`);
+  log(`${names.length} feed requests in flight…`);
+  const feeds = await feedsP;
 
   const total = feeds.reduce((a, f) => a + f.incidents.length, 0);
   log(`gate 1 · route corridor · gate 2 · time window · gate 3 · delay budget (${q.late} min)…`);
@@ -136,12 +156,59 @@ async function run() {
   log(`<b>${total.toLocaleString()}</b> records scanned · <b>${res.matched}</b> passed both gates · ${res.rejected.length} near-misses logged`);
   log(`ranked <b>${res.excuses.length}</b> excuses${res.quiet ? ' · quiet day: no hard evidence' : ''}${res.feedsDown ? ' · most feeds down' : ''}`, res.quiet ? 'warn' : 'ok');
 
+  await drawn;
+  $('#scan').hidden = true;
+  const pts = [
+    ...res.rejected.map((r) => ({ coord: r.inc.coord, tier: 'miss', title: `${r.inc.title} · ${r.reason}` })),
+    ...res.excuses.flatMap((e) => e.items.map((it) => ({ coord: it.inc.coord, tier: e.tier === 'hard' ? 'hard' : 'soft', title: it.inc.title }))),
+  ];
+  mapReady()?.showIncidents(pts);
+  $('#map-status').textContent += ` · ${pts.filter((p) => p.coord && p.tier !== 'miss').length} plotted`;
   renderSummary(res, total);
   renderExcuses(res.excuses, q);
   renderAudit(res.rejected);
+  await spin(res, q, routes);
   done();
 }
-function done() { $('#run').disabled = false; $('#run').textContent = 'Run alibi analysis'; refreshBudget(); }
+
+// ---------- LLM spin ----------
+async function spin(res, q, routes) {
+  const { trip, facts, refs } = buildFacts(res, q, routes);
+  if (!facts.length) { log('llm: no facts to spin', 'warn'); return; }
+  log(`llm: sending <b>${facts.length}</b> real facts to the spin engine (your route and stations only)…`);
+  renderSpinLoading($('#spin'));
+  try {
+    const out = await fetchSpin(trip, facts, q.absurd);
+    const cited = new Set(out.excuses.flatMap((e) => e.cites)).size;
+    log(`llm: <b>${esc(out.model)}</b> · ${out.excuses.length} outlandish excuses · ${cited}/${facts.length} facts cited · ${(out.ms / 1000).toFixed(1)} s${out.cached ? ' (cached)' : ''}`, 'ok');
+    renderSpin($('#spin'), out, refs, q.lang);
+  } catch (e) {
+    log(`llm: ${esc(e.message)} · showing template excuses only`, 'warn');
+    $('#spin').innerHTML = `<p class="banner quiet">The spin engine is resting (${esc(e.message)}). The plain evidence-backed excuses are below.</p>`;
+  }
+}
+function reportFeed(n, f) {
+  const led = document.querySelector(`#f-${n} .led`);
+  if (f.ok) {
+    const stale = f.state === 'stale';
+    if (led) led.className = 'led ' + (stale ? 'stale' : 'ok');
+    log(`${stale ? '⚠' : '✓'} ${esc(FEED_INFO[n].label)} · ${f.incidents.length} records · data ${ago(f.fetchedAt)} · ${f.ms} ms`, stale ? 'warn' : 'ok');
+  } else {
+    if (led) led.className = 'led err';
+    log(`✗ ${esc(FEED_INFO[n].label)} · ${esc(f.error)}`, 'err');
+  }
+}
+
+async function fetchRoutes(from, to, mode) {
+  try {
+    const p = (c) => `${c[0].toFixed(5)},${c[1].toFixed(5)}`;
+    const r = await fetch(`./api/route?from=${p(from)}&to=${p(to)}&mode=${mode}`, { signal: AbortSignal.timeout(15000) });
+    if (!r.ok) return null;
+    return await r.json();
+  } catch { return null; }
+}
+
+function done() { $('#run').disabled = false; $('#run').textContent = 'Spin my alibi'; refreshBudget(); }
 
 // ---------- render ----------
 function renderSummary(res, total) {
@@ -164,7 +231,7 @@ const fmt = (ms) => {
 };
 
 function renderExcuses(list, q) {
-  $('#excuses').innerHTML = list.map((e, i) => {
+  $('#excuses').innerHTML = (list.length ? '<h2 class="section-title">05 · Raw evidence · plain versions</h2>' : '') + list.map((e, i) => {
     const d = e.delay;
     const max = Math.max(d.late, d.hi) * 1.15;
     const msg = message(e, q.tone, q.lang, q.late);
@@ -194,6 +261,10 @@ function renderExcuses(list, q) {
   document.querySelectorAll('.excuse').forEach((card) => {
     const e = list[Number(card.dataset.i)];
     const text = () => card.querySelector('.msg').value;
+    card.querySelector('h3').onclick = () => {
+      mapReady()?.focus(e.items.map((it) => it.inc.coord));
+      $('.map-panel').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+    };
     card.querySelector('[data-act=copy]').onclick = async () => { await navigator.clipboard.writeText(text()); remember(e.items[0].inc.kind); toast('Copied. Good luck.'); };
     card.querySelector('[data-act=line]').onclick = () => remember(e.items[0].inc.kind);
     const sh = card.querySelector('[data-act=share]');

@@ -227,7 +227,8 @@ const PARSERS = {
         title: e.EventTitle,
         text: e.Description || e.EventTitle,
         place: short(String(place).replace(/^動態控制壅塞_/, ''), 26),
-        coord: wktPoint(e.Positions),
+        // Police-radio (警廣) notices carry a placeholder point at Taipei Main Station, whatever the text says.
+        coord: /警廣/.test(e.Source || '') ? null : wktPoint(e.Positions),
         verts: e.Geometry ? wktVerts(e.Geometry) : null,
         start: T(e.EffectiveTime),
         end: T(e.ExpireTime),

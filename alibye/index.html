@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Alibye · Excuse Validation Engine</title>
-  <meta name="description" content="Over-engineered, evidence-backed excuses for being late in Taipei, built on live open government data.">
+  <meta name="description" content="Outlandish excuses for being late in Taipei, built on real facts from live open government data.">
   <meta name="theme-color" content="#0a0e13">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230a0e13'/%3E%3Cpath d='M3 12 8 3l5 9H3z' fill='none' stroke='%2339d98a' stroke-width='1.6'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./style.css">
@@ -15,7 +15,7 @@
       <span class="logo" aria-hidden="true">▲</span>
       <div>
         <h1>ALIBYE</h1>
-        <p class="sub">Ultimate Excuse Validation Engine <span class="ver">v0.1 · Taipei</span></p>
+        <p class="sub">Outlandish excuses. Real facts. <span class="ver">v0.1 · Taipei</span></p>
       </div>
     </div>
     <div class="status">
@@ -58,7 +58,7 @@
       </fieldset>
 
       <fieldset class="field">
-        <legend>Tone</legend>
+        <legend>Absurdity</legend>
         <div class="chips" id="tone"></div>
       </fieldset>
 
@@ -67,8 +67,8 @@
         <div class="chips" id="lang"></div>
       </fieldset>
 
-      <button class="run" id="run" type="submit">Run alibi analysis</button>
-      <p class="fine">Your route never leaves this page except as feed names. Scoring runs in your browser.</p>
+      <button class="run" id="run" type="submit">Spin my alibi</button>
+      <p class="fine">Scoring runs in your browser. To write the spin, the matched public facts and your two station names go to Google Gemini.</p>
     </form>
 
     <section class="results" id="results" aria-live="polite">
@@ -77,15 +77,21 @@
         <pre class="log" id="log">Awaiting parameters. Pick a route and press Run.</pre>
         <div class="feeds" id="feeds"></div>
       </div>
+      <div class="panel map-panel">
+        <h2 class="panel-title">03 · Route trace <span class="map-status" id="map-status">Awaiting route</span></h2>
+        <div class="map-wrap"><div id="map" class="map" role="img" aria-label="Map of Taipei showing your route and matched incidents"></div><div class="scan" id="scan" hidden></div></div>
+        <div class="legend"><span><i class="lg route"></i>Your route</span><span><i class="lg alt"></i>Alternatives</span><span><i class="lg hard"></i>Hard</span><span><i class="lg soft"></i>Soft</span><span><i class="lg miss"></i>Near-miss</span></div>
+      </div>
       <div id="summary"></div>
+      <div id="spin"></div>
       <div id="excuses"></div>
       <div id="audit"></div>
     </section>
   </main>
 
   <footer class="foot">
-    <p><strong>Every hard and soft excuse cites real public data.</strong> Nothing is invented; unbacked excuses are labelled as such. You are the only variable.</p>
-    <p class="attrib" id="attrib">Data: 交通部運輸資料流通服務平臺 (TDX) · 交通部中央氣象署 · 國家災害防救科技中心 · 臺北市政府工務局 · 臺北市政府交通局 · 交通部高速公路局. Released under the <a href="https://data.gov.tw/license" target="_blank" rel="noopener">Open Government Data License v1.0</a>. Data is for reference only.</p>
+    <p><strong>The facts are real. The story is not.</strong> Every highlighted phrase comes from live public data; the rest is comedy, written by Google Gemini. Please don't send these to anyone who might believe them.</p>
+    <p class="attrib" id="attrib">Data: 交通部運輸資料流通服務平臺 (TDX) · 交通部中央氣象署 · 國家災害防救科技中心 · 臺北市政府工務局 · 臺北市政府交通局 · 交通部高速公路局. Released under the <a href="https://data.gov.tw/license" target="_blank" rel="noopener">Open Government Data License v1.0</a>. Data is for reference only. Road routes © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> via the FOSSGIS Valhalla and OSRM servers (<a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">fix the map</a>). Map tiles: OpenFreeMap. Operator contact: <a href="https://github.com/chipsforbeer/alibye/issues" target="_blank" rel="noopener">github.com/chipsforbeer/alibye</a>.</p>
     <p><a href="../">← badprompts</a></p>
   </footer>
 
