@@ -135,7 +135,11 @@ export async function onRequestPost({ request, env }) {
       const text = j.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
       const excuses = verify(JSON.parse(text), input.facts, input.trip);
       if (!excuses.length) throw new Error('no cited excuses');
-      return JSON.stringify({ excuses, model: j.modelVersion || model, tokens: j.usageMetadata?.totalTokenCount || null });
+      return JSON.stringify({ excuses, model: j.modelVersion || model, usage: {
+        in: j.usageMetadata?.promptTokenCount || 0,
+        out: j.usageMetadata?.candidatesTokenCount || 0,
+        thinking: j.usageMetadata?.thoughtsTokenCount || 0,
+      } });
     }, 1800);
     return json({ ...JSON.parse(r.body), cached: r.state !== 'fresh', ms: Date.now() - t0 });
   } catch (e) {

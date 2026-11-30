@@ -36,6 +36,7 @@ export async function initMap(el) {
   map.addSource('route', { type: 'geojson', data: fc([]), lineMetrics: true });
   map.addSource('pts', { type: 'geojson', data: fc([]) });
   map.addSource('focus', { type: 'geojson', data: fc([]) });
+  map.addSource('cams', { type: 'geojson', data: fc([]) });
   map.addLayer({ id: 'alts', type: 'line', source: 'alts', paint: { 'line-color': COLORS.alt, 'line-width': 3, 'line-opacity': 0.55, 'line-dasharray': [2, 1.5] }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
   map.addLayer({ id: 'route-glow', type: 'line', source: 'route', paint: { 'line-color': COLORS.route, 'line-width': 14, 'line-blur': 10, 'line-opacity': 0.45 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
   map.addLayer({ id: 'route', type: 'line', source: 'route', paint: { 'line-color': '#c8ffe4', 'line-width': 3.5 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
@@ -44,6 +45,9 @@ export async function initMap(el) {
     'circle-radius': ['*', ['get', 'r'], 6], 'circle-color': ['match', ['get', 'tier'], 'hard', COLORS.hard, COLORS.soft],
     'circle-stroke-color': '#0a0e13', 'circle-stroke-width': 1.5, 'circle-opacity': ['get', 'o'],
   } });
+  map.addLayer({ id: 'cams', type: 'circle', source: 'cams', paint: { 'circle-radius': 7, 'circle-color': '#0a0e13', 'circle-stroke-color': '#c084fc', 'circle-stroke-width': 2.5 } });
+  map.addLayer({ id: 'cams-dot', type: 'circle', source: 'cams', paint: { 'circle-radius': 2.5, 'circle-color': '#c084fc' } });
+  map.on('click', 'cams', (e) => { const f = e.features[0]; popup.setLngLat(f.geometry.coordinates).setText('📷 ' + f.properties.title).addTo(map); });
   map.addLayer({ id: 'focus', type: 'circle', source: 'focus', paint: { 'circle-radius': 16, 'circle-color': 'transparent', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2 } });
 
   const popup = new maplibregl.Popup({ closeButton: false, offset: 10, className: 'map-pop' });
@@ -94,6 +98,7 @@ export async function initMap(el) {
       clearMarkers();
       map.getSource('pts').setData(fc([]));
       map.getSource('focus').setData(fc([]));
+      map.getSource('cams').setData(fc([]));
       map.getSource('route').setData(fc([]));
       const main = routes[mainIdx];
       map.getSource('alts').setData(fc(routes.filter((_, i) => i !== mainIdx).map((r) => line(r.coords))));
@@ -125,6 +130,9 @@ export async function initMap(el) {
         if (live) requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
+    },
+    showCameras(points) {
+      map.getSource('cams').setData(fc(points.map((p) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: p.coord }, properties: { title: p.title } }))));
     },
     focus(coords) {
       cancelAnimationFrame(pulse);

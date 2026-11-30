@@ -17,13 +17,13 @@ export async function onRequestGet({ params, env }) {
   if (!feed) return Response.json({ error: 'unknown feed' }, { status: 404, headers: CORS });
 
   try {
-    const r = await cached(env, 'feed-' + name, feed.ttl, () => fetchFeed(env, name));
+    const r = await cached(env, 'feed-' + name, feed.ttl, () => fetchFeed(env, name), feed.keep);
     const type = name === 'freeway' ? 'application/xml; charset=utf-8' : 'application/json; charset=utf-8';
     return new Response(r.body, {
       headers: {
         ...CORS,
         'content-type': type,
-        'cache-control': 'public, max-age=60',
+        'cache-control': `public, max-age=${name.startsWith('cctv_') ? 3600 : 60}`,
         'x-alibye-fetched-at': new Date(r.at).toISOString(),
         'x-alibye-state': r.state,
         ...(r.error ? { 'x-alibye-error': r.error.slice(0, 120) } : {}),

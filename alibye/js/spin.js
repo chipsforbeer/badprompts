@@ -1,3 +1,4 @@
+import { snapUrl } from './cctv.js';
 // LLM layer: real facts in, outlandish excuses out. Every highlighted phrase links back to its open-data record.
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const tpe = (ms) => new Date(ms).toLocaleString('en-GB', { timeZone: 'Asia/Taipei', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -59,7 +60,25 @@ export function spinPlain(e, lang) {
   return lang === 'en' ? e.en : lang === 'zh' ? e.zh : `${e.zh}\n\n${e.en}`;
 }
 
-export function renderSpin(el, out, refs, lang) {
+const hhmm = () => new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Taipei', hour: '2-digit', minute: '2-digit' });
+const LETTER = 'ABCDEFGH';
+
+function exhibit(x, i) {
+  if (!x) return '';
+  const c = x.cam;
+  const where = x.kind === 'route' ? 'on your route' : `${x.dist} m from ${esc(x.fact.place || x.fact.title)}`;
+  if (x.kind === 'live') {
+    return `<p class="exhibit-link"><span class="rec">●</span> Live camera ${where}: <a href="${esc(c.live)}" target="_blank" rel="noopener">${esc(c.label)} ↗</a> <span class="by">${esc(c.agency)}</span></p>`;
+  }
+  return `<figure class="exhibit" data-cam="${esc(c.id)}">
+    <div class="exhibit-img"><img src="${esc(snapUrl(c))}" alt="Live traffic camera still: ${esc(c.label)}" width="352" height="240" decoding="async"><span class="rec">● LIVE ${hhmm()}</span></div>
+    <figcaption><b>Exhibit ${LETTER[i]}</b> · ${esc(c.label)} · ${where}<br><span class="by">${esc(c.agency)} CCTV</span> · <a href="${esc(c.live)}" target="_blank" rel="noopener">Live view ↗</a></figcaption>
+  </figure>`;
+}
+
+export function renderSpin(el, out, refs, lang, exhibits = []) {
+  let n = 0;
+  const letters = exhibits.map((x) => (x && x.kind !== 'live' ? n++ : -1));
   const show = lang === 'both' ? ['zh', 'en'] : [lang];
   el.innerHTML = `<div class="panel spin-panel">
     <h2 class="panel-title">04 · The spin <span class="spin-meta">${esc(out.model)}${out.cached ? ' · cached' : ''} · ${(out.ms / 1000).toFixed(1)} s</span></h2>
@@ -67,10 +86,12 @@ export function renderSpin(el, out, refs, lang) {
     ${out.excuses.map((e, i) => `<article class="spin" data-i="${i}">
       <header><span class="rank">#${i + 1}</span><b>${esc(e.title)}</b><span class="absurd" title="Absurdity ${e.absurdity}/10">${'▮'.repeat(Math.min(10, e.absurdity))}${'▯'.repeat(Math.max(0, 10 - e.absurdity))}</span></header>
       ${show.map((l) => `<p class="spin-text" lang="${l === 'zh' ? 'zh-TW' : 'en'}">${highlight(e[l], e.real_bits, l)}</p>`).join('')}
+      ${exhibit(exhibits[i], letters[i])}
       <div class="spin-src"></div>
       ${e.unverified_numbers.length ? `<p class="spin-warn">Contains a number not in the data (${esc(e.unverified_numbers.join(', '))}). Treat it as fiction.</p>` : ''}
       <div class="actions"><button class="btn primary" data-act="copy">Copy</button>
         <a class="btn line" href="https://line.me/R/share?text=${encodeURIComponent(spinPlain(e, lang))}" target="_blank" rel="noopener">LINE</a>
+        ${navigator.canShare ? '<button class="btn" data-act="share" hidden>Share + photo</button>' : ''}
         <span class="cites">${e.cites.length} real fact${e.cites.length > 1 ? 's' : ''} cited</span></div>
     </article>`).join('')}
   </div>`;
@@ -89,6 +110,22 @@ export function renderSpin(el, out, refs, lang) {
       m.onclick = () => open(m.dataset.id);
       m.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); open(m.dataset.id); } };
     });
+    const fig = card.querySelector('figure.exhibit');
+    if (fig) {
+      const img = fig.querySelector('img'), x = exhibits[Number(card.dataset.i)];
+      img.onerror = () => { fig.outerHTML = exhibit({ ...x, kind: 'live' }, 0); };
+      img.onload = () => { const b = card.querySelector('[data-act=share]'); if (b) b.hidden = false; };
+      fig.querySelector('.exhibit-img').onclick = () => card.dispatchEvent(new CustomEvent('fact', { bubbles: true, detail: { coord: x.cam.coord } }));
+      const sh = card.querySelector('[data-act=share]');
+      if (sh) sh.onclick = async () => {
+        try {
+          const blob = await (await fetch(img.src)).blob();
+          const file = new File([blob], 'exhibit.jpg', { type: 'image/jpeg' });
+          const data = { text: spinPlain(e, lang), files: [file] };
+          await navigator.share(navigator.canShare(data) ? data : { text: data.text });
+        } catch {}
+      };
+    }
     card.querySelector('[data-act=copy]').onclick = async () => {
       await navigator.clipboard.writeText(spinPlain(e, lang));
       card.dispatchEvent(new CustomEvent('copied', { bubbles: true, detail: [...new Set(e.cites.map((id) => refs[Number(id.slice(1)) - 1]?.kind).filter(Boolean))] }));

@@ -7,6 +7,11 @@ const TIMEOUT = 9000;
 const TDX = 'https://tdx.transportdata.tw/api/basic';
 const CWA = 'https://opendata.cwa.gov.tw/api/v1/rest/datastore/';
 
+function cctv(base, extra) {
+  const box = 'PositionLon ge 121.28 and PositionLon le 121.95 and PositionLat ge 24.85 and PositionLat le 25.30';
+  return `${base}?$format=JSON&$select=${encodeURIComponent('CCTVID,VideoStreamURL,PositionLon,PositionLat,' + extra)}&$filter=${encodeURIComponent(box)}`;
+}
+
 // ttl = seconds a snapshot is considered fresh.
 export const FEEDS = {
   todaywork: { ttl: 600, kind: 'open', url: 'https://tpnco.blob.core.windows.net/blobfs/Todaywork.json' },
@@ -24,6 +29,11 @@ export const FEEDS = {
   tdx_bus_tpe: { ttl: 1800, kind: 'tdx', path: '/v2/Bus/Alert/City/Taipei?$format=JSON' },
   tdx_bus_ntpc: { ttl: 1800, kind: 'tdx', path: '/v2/Bus/Alert/City/NewTaipei?$format=JSON' },
   tdx_tra: { ttl: 1200, kind: 'tdx', path: '/v3/Rail/TRA/Alert?$format=JSON' },
+  // Traffic cameras, metro area only, slimmed: one TDX call per source per day.
+  cctv_fwy: { ttl: 86400, keep: 7 * 86400, kind: 'tdx', path: cctv('/v2/Road/Traffic/CCTV/Freeway', 'RoadName,RoadDirection,LocationMile') },
+  cctv_hwy: { ttl: 86400, keep: 7 * 86400, kind: 'tdx', path: cctv('/v2/Road/Traffic/CCTV/Highway', 'RoadName,RoadDirection,VideoImageURL,SurveillanceDescription') },
+  cctv_tpe: { ttl: 86400, keep: 7 * 86400, kind: 'tdx', path: cctv('/v2/Road/Traffic/CCTV/City/Taipei', 'RoadName,RoadDirection') },
+  cctv_ntpc: { ttl: 86400, keep: 7 * 86400, kind: 'tdx', path: cctv('/v2/Road/Traffic/CCTV/City/NewTaipei', 'SurveillanceDescription') },
 };
 
 async function get(url, headers = {}) {

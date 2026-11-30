@@ -4,6 +4,7 @@ import { FEED_INFO, loadFeed } from './feeds.js';
 import { MODES, CONTEXTS, analyse, feedsFor } from './score.js';
 import { initMap } from './map.js';
 import { buildFacts, fetchSpin, renderSpin, renderSpinLoading } from './spin.js';
+import { loadCameras, makeExhibits } from './cctv.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -175,10 +176,16 @@ async function spin(res, q, routes) {
   log(`llm: sending <b>${facts.length}</b> real facts to the spin engine (your route and stations only)…`);
   renderSpinLoading($('#spin'));
   try {
+    const camsP = loadCameras();
     const out = await fetchSpin(trip, facts, q.absurd);
     const cited = new Set(out.excuses.flatMap((e) => e.cites)).size;
     log(`llm: <b>${esc(out.model)}</b> · ${out.excuses.length} outlandish excuses · ${cited}/${facts.length} facts cited · ${(out.ms / 1000).toFixed(1)} s${out.cached ? ' (cached)' : ''}`, 'ok');
-    renderSpin($('#spin'), out, refs, q.lang);
+    const cams = await camsP;
+    const ex = makeExhibits(out.excuses, refs, cams, routes[0]?.coords);
+    const snaps = ex.filter((x) => x && x.kind !== 'live');
+    log(`cctv: ${cams.length.toLocaleString()} cameras indexed · ${snaps.length} live still${snaps.length === 1 ? '' : 's'} · ${ex.filter((x) => x?.kind === 'live').length} live links`, snaps.length ? 'ok' : '');
+    renderSpin($('#spin'), out, refs, q.lang, ex);
+    mapReady()?.showCameras(ex.filter(Boolean).map((x) => ({ coord: x.cam.coord, title: `${x.cam.label} · ${x.cam.agency}` })));
   } catch (e) {
     log(`llm: ${esc(e.message)}`, 'err');
     $('#spin').innerHTML = `<div class="panel spin-panel spin-retry"><p>The spin engine didn't answer (${esc(e.message)}). The facts are still on the map.</p><button class="btn" type="button">Try again</button></div>`;
