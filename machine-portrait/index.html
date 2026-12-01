@@ -1,0 +1,978 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>MACHINE PORTRAIT</title>
+<style>
+  :root{
+    --bg:#05060a; --neon:#3ff7ff; --amber:#ffb23f; --red:#ff4d4d;
+    --dim:rgba(63,247,255,.45); --panel:rgba(6,9,14,.82);
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--neon);font-family:var(--mono);overflow:hidden;-webkit-font-smoothing:antialiased}
+  canvas#gl{position:fixed;inset:0;width:100vw;height:100dvh;display:block;touch-action:none;cursor:crosshair}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+
+  /* ---------- HUD ---------- */
+  #hud{position:fixed;inset:0;pointer-events:none;transition:opacity .6s}
+  #hud.idle{opacity:.12}
+  #hud > *{pointer-events:auto}
+  .tl{position:absolute;top:calc(14px + env(safe-area-inset-top));left:calc(16px + env(safe-area-inset-left))}
+  .title{font-size:13px;letter-spacing:.32em;font-weight:700;text-shadow:0 0 10px rgba(63,247,255,.6)}
+  .sig{margin-top:6px;font-size:11px;letter-spacing:.18em;color:var(--amber)}
+  .sig a{color:var(--dim);text-decoration:none;margin-left:10px}
+  .tr{position:absolute;top:calc(10px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));display:flex;gap:8px}
+  .btn{min-height:40px;padding:0 14px;border:1px solid var(--dim);background:rgba(0,0,0,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-size:11px;letter-spacing:.2em;border-radius:3px}
+  .btn:hover,.btn.on{border-color:var(--neon);box-shadow:0 0 12px rgba(63,247,255,.35)}
+  .bottom{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
+  .slots{display:flex;gap:10px;pointer-events:auto}
+  .slot{min-height:44px;min-width:84px;padding:6px 12px;border:1px solid rgba(255,178,63,.45);background:rgba(0,0,0,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:var(--amber);font-size:11px;letter-spacing:.18em;border-radius:3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+  .slot small{font-size:8px;letter-spacing:.14em;opacity:.6}
+  .slot .led{width:6px;height:6px;border-radius:50%;background:#3a2a10;display:inline-block;margin-right:6px;vertical-align:middle}
+  .slot.on{border-color:var(--amber);box-shadow:0 0 14px rgba(255,178,63,.35)}
+  .slot.on .led{background:var(--amber);box-shadow:0 0 8px var(--amber)}
+  .slot.denied{border-color:var(--red);color:var(--red)}
+  .slot.na{opacity:.35;pointer-events:none}
+  .slot[hidden]{display:none}
+  .hint{font-size:10px;letter-spacing:.22em;color:var(--dim);text-align:center;padding:0 12px;transition:opacity 1s}
+
+  /* ---------- PATCH BAY ---------- */
+  #patch{position:fixed;top:0;right:0;bottom:0;width:min(460px,100vw);background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-left:1px solid rgba(63,247,255,.25);transform:translateX(105%);transition:transform .35s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;z-index:5}
+  #patch.open{transform:none}
+  .ph{padding:calc(14px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid rgba(63,247,255,.15)}
+  .ph-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .ph h2{margin:0;font-size:12px;letter-spacing:.3em}
+  .ph p{margin:8px 0 0;font:12px/1.45 system-ui,-apple-system,sans-serif;color:rgba(220,240,255,.6)}
+  .ph p b{color:var(--amber);font-weight:600}
+  .ph .acts{display:flex;gap:6px;margin-top:10px}
+  .ph .acts .btn{min-height:36px;font-size:10px;padding:0 10px}
+  .scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:8px 10px calc(20px + env(safe-area-inset-bottom))}
+  .bay{position:relative;display:grid;grid-template-columns:1fr 1fr;column-gap:56px}
+  .bay svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+  .colh{font-size:9px;letter-spacing:.28em;color:var(--dim);padding:6px 4px 8px}
+  .colh.r{text-align:right}
+  .row{position:relative;min-height:44px;display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:3px;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
+  .row:hover{background:rgba(63,247,255,.06)}
+  .row.armed{background:rgba(255,178,63,.14);outline:1px solid rgba(255,178,63,.6)}
+  .row.hot{background:rgba(63,247,255,.1)}
+  .src{justify-content:flex-end;text-align:right}
+  .row .txt{min-width:0;display:flex;flex-direction:column;gap:2px}
+  .row .lb{font-size:9.5px;letter-spacing:.16em;color:var(--neon);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row .vl{font-size:11px;color:var(--amber);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row .vl.na{color:rgba(255,178,63,.35)}
+  .jack{flex:none;width:16px;height:16px;border-radius:50%;border:2px solid #39424d;background:radial-gradient(circle,#000 35%,#1a2129 40%);box-shadow:inset 0 0 0 1px #000}
+  .jack.used{border-color:var(--jc,var(--neon))}
+  .dst .bar{height:3px;background:rgba(63,247,255,.12);border-radius:2px;overflow:hidden;margin-top:3px}
+  .dst .bar i{display:block;height:100%;background:var(--jc,var(--neon));width:0}
+  .cable{fill:none;stroke-width:2.4;stroke-linecap:round;opacity:.78;transition:opacity .2s}
+  .cable.hot{opacity:1;stroke-width:3.4}
+  .cable.temp{stroke:var(--amber);stroke-dasharray:4 5;opacity:1}
+
+  /* ---------- INTRO ---------- */
+  #intro{position:fixed;inset:0;z-index:10;background:rgba(5,6,10,.93);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;transition:opacity 1.2s, visibility 1.2s;cursor:pointer}
+  #intro.gone{opacity:0;visibility:hidden}
+  #log{margin:0;font-size:12px;line-height:1.55;white-space:pre;color:var(--neon);min-height:60vh;max-width:100%;overflow:hidden}
+  #log .v{color:var(--amber)} #log .m{color:var(--dim)} #log .s{color:var(--amber);text-shadow:0 0 10px rgba(255,178,63,.6)}
+  #start{margin-top:18px;min-height:48px;padding:0 24px;border:1px solid var(--amber);color:var(--amber);letter-spacing:.3em;font-size:13px;opacity:0;transition:opacity .4s;animation:blink 1s steps(2) infinite}
+  #start.show{opacity:1}
+  @keyframes blink{50%{color:transparent}}
+  #nogl{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:30px;font-size:13px;line-height:1.6;z-index:20;background:var(--bg)}
+
+  @media (max-width:600px){
+    #patch{top:auto;left:0;width:100vw;height:64dvh;border-left:0;border-top:1px solid rgba(63,247,255,.3);transform:translateY(105%);border-radius:10px 10px 0 0}
+    .ph{padding-top:12px}
+    .bay{column-gap:34px}
+    .row{padding:4px 3px;gap:6px}
+    .row .lb{font-size:8.5px;letter-spacing:.1em}
+    .row .vl{font-size:10px}
+    .title{font-size:11px;letter-spacing:.22em}
+    .tr .btn{padding:0 10px;font-size:10px;letter-spacing:.14em}
+    #btnReset{display:none}
+    .slot{min-width:74px}
+    #log{font-size:10.5px}
+    .sig a{display:block;margin:6px 0 0}
+  }
+  @media (prefers-reduced-motion: reduce){
+    #start{animation:none} #patch,#intro{transition:none}
+  }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="hud">
+  <div class="tl">
+    <div class="title">MACHINE PORTRAIT</div>
+    <div class="sig">SIG <span id="sig">····-····</span><a href="../">← badprompts</a></div>
+  </div>
+  <div class="tr">
+    <button class="btn" id="btnPatch">PATCH</button>
+    <button class="btn" id="btnSave">SAVE</button>
+    <button class="btn" id="btnReset" title="Clear the canvas">CLEAR</button>
+  </div>
+  <div class="bottom">
+    <div class="slots">
+      <button class="slot" data-pu="mic"><span><span class="led"></span>MIC</span><small>INSERT COIN</small></button>
+      <button class="slot" data-pu="tilt"><span><span class="led"></span>TILT</span><small>INSERT COIN</small></button>
+      <button class="slot" data-pu="cam"><span><span class="led"></span>CAM</span><small>INSERT COIN</small></button>
+      <button class="slot" id="camView" hidden><span><span class="led"></span>CAM VIEW</span><small>OFF</small></button>
+    </div>
+    <div class="hint" id="hint">MOVE / DRAG TO STIR · PATCH TO REWIRE YOUR MACHINE</div>
+  </div>
+</div>
+
+<aside id="patch" aria-label="Patch bay">
+  <div class="ph">
+    <div class="ph-row"><h2>PATCH BAY</h2><button class="btn" id="btnClose">CLOSE</button></div>
+    <p>Each <b>visual</b> on the right is driven by one <b>value from your machine</b> on the left. Drag a cable, or tap a value then tap a visual, to rewire.</p>
+    <div class="acts"><button class="btn" id="btnDefault">DEFAULT</button><button class="btn" id="btnShuffle">SHUFFLE</button></div>
+  </div>
+  <div class="scroll" id="scroll">
+    <div class="bay" id="bay">
+      <svg id="cables"></svg>
+      <div><div class="colh r">YOUR MACHINE</div><div id="srcCol"></div></div>
+      <div><div class="colh">VISUALS</div><div id="dstCol"></div></div>
+    </div>
+  </div>
+</aside>
+
+<div id="intro"><pre id="log"></pre><button id="start">PRESS START</button></div>
+<div id="nogl">This piece needs WebGL2.<br>Try a recent Chrome, Safari or Firefox.</div>
+
+<script>
+'use strict';
+/* =====================================================================
+   MACHINE PORTRAIT — your computer, drawn from what your browser knows.
+   Everything is read and rendered locally. Nothing is sent anywhere.
+   ===================================================================== */
+
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const HAS_TILT = !!window.DeviceOrientationEvent && matchMedia('(pointer: coarse)').matches;
+const $ = s => document.querySelector(s);
+
+// ---------- hashing ----------
+function cyrb53(str, seed = 0) {
+  let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+}
+const hash01 = s => (cyrb53(String(s)) % 1000003) / 1000003;
+const hex = (s, n = 8) => cyrb53(String(s)).toString(16).toUpperCase().padStart(14, '0').slice(-n);
+const clamp01 = x => Math.max(0, Math.min(1, x));
+
+// ---------- WebGL ----------
+const cv = $('#gl');
+const gl = cv.getContext('webgl2', { antialias: false, alpha: false, premultipliedAlpha: false, powerPreference: 'high-performance' });
+if (!gl) { $('#nogl').style.display = 'flex'; throw new Error('no webgl2'); }
+
+/* =====================================================================
+   1. READ THE MACHINE
+   ===================================================================== */
+const FONT_LIST = ['Arial','Helvetica Neue','Times New Roman','Courier New','Georgia','Verdana','Trebuchet MS','Impact',
+  'Palatino','Garamond','Futura','Gill Sans','Optima','Didot','Baskerville','Avenir','Menlo','Monaco','Consolas',
+  'Segoe UI','Calibri','Cambria','Tahoma','Lucida Grande','Roboto','Ubuntu','Noto Sans','Fira Code','JetBrains Mono',
+  'Source Code Pro','PingFang TC','Hiragino Sans','Microsoft YaHei','Apple Chancery','Papyrus','Copperplate',
+  'American Typewriter','Rockwell','Franklin Gothic Medium','Century Gothic','Bodoni 72','Herculanum','Zapfino',
+  'Marker Felt','Chalkboard SE','Noteworthy','Skia','Arial Black','Lucida Console','Segoe Print'];
+
+function detectFonts() {
+  const c = document.createElement('canvas').getContext('2d');
+  const txt = 'mmmmmmmmmlli10OQ@#&Wy';
+  const bases = ['monospace', 'serif', 'sans-serif'];
+  const bw = bases.map(b => { c.font = `72px ${b}`; return c.measureText(txt).width; });
+  return FONT_LIST.filter(f => bases.some((b, i) => { c.font = `72px '${f}', ${b}`; return c.measureText(txt).width !== bw[i]; }));
+}
+
+function canvasPrint() {
+  const c = document.createElement('canvas'); c.width = 240; c.height = 60;
+  const x = c.getContext('2d');
+  x.textBaseline = 'top'; x.font = '16px Arial'; x.fillStyle = '#f60'; x.fillRect(100, 1, 62, 20);
+  x.fillStyle = '#069'; x.fillText('machine portrait ✦ 1UP', 2, 15);
+  x.fillStyle = 'rgba(102,204,0,0.7)'; x.fillText('machine portrait ✦ 1UP', 4, 17);
+  x.globalCompositeOperation = 'multiply'; x.fillStyle = 'rgb(255,0,255)';
+  x.beginPath(); x.arc(50, 30, 30, 0, Math.PI * 2); x.fill();
+  try { return hex(c.toDataURL()); } catch { return null; }
+}
+
+async function audioPrint() {
+  try {
+    const AC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!AC) return null;
+    const ctx = new AC(1, 5000, 44100);
+    const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = 10000;
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -50; comp.knee.value = 40; comp.ratio.value = 12; comp.attack.value = 0; comp.release.value = 0.25;
+    o.connect(comp); comp.connect(ctx.destination); o.start(0);
+    const buf = await Promise.race([ctx.startRendering(), new Promise((_, r) => setTimeout(r, 800))]);
+    const d = buf.getChannelData(0); let s = 0;
+    for (let i = 4500; i < 5000; i++) s += Math.abs(d[i]);
+    return s.toFixed(6);
+  } catch { return null; }
+}
+
+function gpuName() {
+  try {
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const r = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+    const m = String(r).match(/Renderer: ([^,)]+)/);
+    if (m) return m[1].trim();
+    return String(r).replace(/^ANGLE \(|\)$/g, '').replace(/, (Unspecified Version|OpenGL.*|Direct3D.*)$/i, '').replace(/\s+/g, ' ').trim();
+  } catch { return 'unknown'; }
+}
+
+// Each source: id, label, raw (display), v (0..1). stable = part of the signature.
+const SOURCES = [];
+const S = {};
+function addSource(id, label, raw, v, opts = {}) {
+  const s = { id, label, raw: raw == null ? 'n/a' : String(raw), v: clamp01(v), known: raw != null, stable: opts.stable !== false, live: !!opts.live, locked: !!opts.locked };
+  SOURCES.push(s); S[id] = s; return s;
+}
+
+async function readMachine() {
+  const n = navigator;
+  const cores = n.hardwareConcurrency || null;
+  addSource('cores', 'CPU CORES', cores, cores ? (cores - 2) / 14 : 0.4);
+  const mem = n.deviceMemory || null;
+  addSource('mem', 'MEMORY', mem ? (mem >= 8 ? '≥8 GB' : mem + ' GB') : null, mem ? mem / 8 : 0.5);
+  const gpu = gpuName();
+  addSource('gpu', 'GPU', gpu, hash01('gpu' + gpu));
+  const sw = screen.width, sh = screen.height;
+  addSource('screen', 'SCREEN', `${sw}×${sh}`, clamp01((Math.log2(sw * sh) - 18) / 5));
+  const asp = Math.max(sw, sh) / Math.min(sw, sh);
+  addSource('aspect', 'ASPECT', asp.toFixed(3), clamp01((asp - 1.2) / 1.1));
+  const dpr = devicePixelRatio || 1;
+  addSource('dpr', 'PIXEL RATIO', dpr.toFixed(2) + 'x', clamp01((dpr - 1) / 2));
+  addSource('depth', 'COLOR DEPTH', screen.colorDepth + '-bit', clamp01((screen.colorDepth - 16) / 16));
+  const fonts = detectFonts();
+  addSource('fonts', 'FONTS FOUND', `${fonts.length}/${FONT_LIST.length}`, fonts.length / FONT_LIST.length);
+  const langs = n.languages && n.languages.length ? n.languages : [n.language];
+  addSource('langs', 'LANGUAGES', langs.slice(0, 3).join(' '), clamp01((langs.length - 1) / 4) * 0.7 + hash01(langs.join()) * 0.3);
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  const off = -new Date().getTimezoneOffset() / 60;
+  addSource('tz', 'TIME ZONE', tz.split('/').pop().replace(/_/g, ' ') + ` (UTC${off >= 0 ? '+' : ''}${off})`, (off + 12) / 26);
+  const hourSrc = addSource('hour', 'LOCAL TIME', '', 0, { stable: false, live: true });
+  const tick = () => { const d = new Date(); hourSrc.raw = d.toTimeString().slice(0, 5); hourSrc.v = (d.getHours() + d.getMinutes() / 60) / 24; };
+  tick(); setInterval(tick, 20000);
+  const bat = addSource('bat', 'BATTERY', null, 0.7, { stable: false, live: true });
+  if (n.getBattery) {
+    try {
+      const b = await n.getBattery();
+      const up = () => { bat.known = true; bat.v = b.level; bat.raw = Math.round(b.level * 100) + '%' + (b.charging ? ' ⚡' : ''); bat.charging = b.charging; };
+      up(); b.addEventListener('levelchange', up); b.addEventListener('chargingchange', up);
+    } catch {}
+  }
+  const c = n.connection;
+  addSource('net', 'NETWORK', c && c.downlink ? `${c.effectiveType || ''} ${c.downlink} Mb/s`.trim() : null, c && c.downlink ? clamp01(c.downlink / 10) : 0.5, { stable: false });
+  addSource('touch', 'TOUCH POINTS', n.maxTouchPoints || 0, clamp01((n.maxTouchPoints || 0) / 10));
+  const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+  addSource('dark', 'DARK MODE', dark ? 'on' : 'off', dark ? 1 : 0);
+  const cp = canvasPrint();
+  addSource('canvas', 'CANVAS PRINT', cp, cp ? hash01(cp) : 0.5);
+  const ap = await audioPrint();
+  addSource('audio', 'AUDIO PRINT', ap ? hex(ap, 6) : null, ap ? hash01('a' + ap) : 0.5);
+  let os = n.platform || 'unknown';
+  if (n.userAgentData && n.userAgentData.getHighEntropyValues) {
+    try {
+      const h = await n.userAgentData.getHighEntropyValues(['platformVersion', 'architecture', 'model']);
+      os = [n.userAgentData.platform, h.platformVersion, h.architecture, h.model].filter(Boolean).join(' ');
+    } catch {}
+  }
+  addSource('os', 'PLATFORM', os, hash01('os' + os));
+  addSource('mic', 'MIC LEVEL', 'insert coin', 0, { stable: false, live: true, locked: true });
+  if (HAS_TILT) addSource('tilt', 'TILT', 'insert coin', 0.5, { stable: false, live: true, locked: true });
+  addSource('mouth', 'MOUTH OPEN', 'insert coin', 0, { stable: false, live: true, locked: true });
+  addSource('yaw', 'HEAD TURN', 'insert coin', 0.5, { stable: false, live: true, locked: true });
+  addSource('roll', 'HEAD TILT', 'insert coin', 0.5, { stable: false, live: true, locked: true });
+
+  const sigSrc = SOURCES.filter(s => s.stable).map(s => s.id + '=' + s.raw).join('|');
+  const h = hex(sigSrc, 8);
+  return h.slice(0, 4) + '·' + h.slice(4);
+}
+
+/* =====================================================================
+   2. VISUAL PARAMETERS + DEFAULT WIRING
+   ===================================================================== */
+const PARAMS = [
+  { id: 'sym',     label: 'SYMMETRY',   min: 2,    max: 16,   int: true, def: 'cores' },
+  { id: 'palette', label: 'PALETTE',    min: 0,    max: 1,    def: 'gpu' },
+  { id: 'density', label: 'DENSITY',    min: 4000, max: 60000, int: true, def: 'fonts' },
+  { id: 'fine',    label: 'GRAIN SIZE', min: 3.2,  max: 1.1,  def: 'dpr' },
+  { id: 'flow',    label: 'FLOW SPEED', min: 0.08, max: 0.9,  def: 'net' },
+  { id: 'turb',    label: 'TURBULENCE', min: 0.7,  max: 4.5,  def: 'canvas' },
+  { id: 'trails',  label: 'TRAILS',     min: 0.86, max: 0.968, def: 'mem' },
+  { id: 'pulse',   label: 'PULSE',      min: 0,    max: 1,    def: 'bat' },
+  { id: 'hue',     label: 'HUE DRIFT',  min: 0,    max: 1,    def: 'hour' },
+  { id: 'kal',     label: 'KALEIDO',    min: 0,    max: 1,    def: 'langs' },
+  { id: 'zoom',    label: 'TUNNEL',     min: -0.12, max: 0.32, def: 'aspect' },
+  { id: 'lobes',   label: 'PETALS',     min: 0,    max: 9,    int: true, def: 'audio' },
+  { id: 'spin',    label: 'SPIN',       min: -0.35, max: 0.35, def: 'tz' },
+];
+const P = {}; PARAMS.forEach(p => P[p.id] = p);
+const CABLE_COLORS = ['#3ff7ff', '#ffb23f', '#7dff9a', '#6aa8ff', '#e8f0ff', '#ff7a45', '#b9a3ff', '#ffe36a'];
+
+let wiring = {};
+function defaultWiring() { const w = {}; PARAMS.forEach(p => w[p.id] = p.def); return w; }
+function loadWiring() {
+  try { const w = JSON.parse(localStorage.getItem('mp_wiring')); if (w && PARAMS.every(p => S[w[p.id]])) return w; } catch {}
+  return defaultWiring();
+}
+function saveWiring() { try { localStorage.setItem('mp_wiring', JSON.stringify(wiring)); } catch {} }
+function target(p) { const t = P[p].min + (P[p].max - P[p].min) * S[wiring[p]].v; return P[p].int ? Math.round(t) : t; }
+// smoothed current values
+const cur = {};
+
+/* ---------- palettes (cosine palettes, interpolated) ---------- */
+const PALS = [
+  [[.25,.55,.65],[.25,.40,.35],[1,1,1],[.50,.50,.50]],   // ice
+  [[.5,.5,.5],[.5,.5,.5],[1,1,1],[0,.10,.20]],           // dusk
+  [[.6,.35,.15],[.4,.3,.15],[1,1,1],[0,.05,.10]],        // ember
+  [[.5,.5,.5],[.5,.5,.5],[1,1,.5],[.80,.90,.30]],         // acid
+  [[.5,.5,.5],[.5,.5,.5],[1,.7,.4],[0,.15,.20]],          // copper/teal
+  [[.8,.5,.4],[.2,.4,.2],[2,1,1],[0,.25,.25]],            // sand
+  [[.5,.5,.5],[.5,.5,.5],[2,1,0],[.5,.2,.25]],            // deep sea
+  [[.35,.45,.5],[.35,.35,.45],[1,1,1],[.65,.55,.45]],     // steel violet
+];
+function palette(v) {
+  const f = (v % 1 + 1) % 1 * PALS.length, i = Math.floor(f), t = f - i;
+  const a = PALS[i], b = PALS[(i + 1) % PALS.length];
+  return a.map((vec, k) => vec.map((x, j) => x + (b[k][j] - x) * t));
+}
+
+/* =====================================================================
+   3. SHADERS
+   ===================================================================== */
+const PAL_GLSL = `uniform vec3 uPA,uPB,uPC,uPD; uniform float uHue;
+vec3 pal(float t){ return clamp(uPA + uPB*cos(6.28318*(uPC*(t+uHue)+uPD)),0.0,1.0); }`;
+
+const VS_QUAD = `#version 300 es
+void main(){ vec2 p=vec2(float((gl_VertexID<<1)&2), float(gl_VertexID&2)); gl_Position=vec4(p*2.0-1.0,0.0,1.0); }`;
+
+// Feedback pass: advect previous frame through a curl-noise flow, zoom/spin, decay, inject stirring + camera.
+const FS_FEED = `#version 300 es
+precision highp float;
+uniform sampler2D uPrev, uCam;
+uniform vec2 uRes, uPtr, uPtrVel, uGrav, uCamScale, uCtr;
+uniform float uTime, uDt, uFlow, uTurb, uDecay, uZoom, uSpin, uCamAmt, uSeed, uPtrAmt;
+${PAL_GLSL}
+out vec4 o;
+vec2 h2(vec2 p){ p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))); return -1.0+2.0*fract(sin(p)*43758.5453); }
+float noise(vec2 p){ vec2 i=floor(p),f=fract(p),u=f*f*(3.0-2.0*f);
+  return mix(mix(dot(h2(i),f),dot(h2(i+vec2(1,0)),f-vec2(1,0)),u.x),mix(dot(h2(i+vec2(0,1)),f-vec2(0,1)),dot(h2(i+vec2(1,1)),f-vec2(1,1)),u.x),u.y); }
+float fbm(vec2 p){ return noise(p)*0.65+noise(p*2.1+7.3)*0.35; }
+vec2 curl(vec2 p){ float e=0.02;
+  return vec2(fbm(p+vec2(0,e))-fbm(p-vec2(0,e)), -(fbm(p+vec2(e,0))-fbm(p-vec2(e,0))))/(2.0*e); }
+float luma(vec2 uv){ return dot(texture(uCam,uv).rgb,vec3(.299,.587,.114)); }
+void main(){
+  vec2 uv=gl_FragCoord.xy/uRes; float asp=uRes.x/uRes.y;
+  vec2 sp0=(uv-0.5)*vec2(asp,1.0);
+  vec2 p=sp0-uCtr;
+  vec2 f=curl(p*uTurb+uSeed*17.0+vec2(0.0,uTime*0.04));
+  float a=uSpin*uDt*0.35; mat2 R=mat2(cos(a),sin(a),-sin(a),cos(a));
+  vec2 q=R*p*(1.0-uZoom*uDt);
+  q-=f*uFlow*uDt*0.06;
+  q-=uGrav*uDt*0.35;
+  vec2 d=sp0-uPtr; float w=exp(-dot(d,d)/0.010);
+  q-=uPtrVel*w*uDt*0.9*uPtrAmt;
+  q+=vec2(-d.y,d.x)*w*uDt*1.4*uPtrAmt*min(length(uPtrVel),2.0);
+  vec2 s=(q+uCtr)/vec2(asp,1.0)+0.5;
+  vec3 c=(s.x<0.0||s.y<0.0||s.x>1.0||s.y>1.0)?vec3(0):texture(uPrev,s).rgb;
+  c*=pow(uDecay,uDt*60.0);
+  float sp=min(length(uPtrVel),3.0);
+  c+=pal(0.15+0.35*sp+0.1*sin(uTime*0.3))*w*sp*uPtrAmt*uDt*3.0;
+  if(uCamAmt>0.001){
+    vec2 cu=(uv-0.5)*uCamScale+0.5; cu=vec2(1.0-cu.x,1.0-cu.y);
+    vec2 px=1.5/vec2(640.0,480.0);
+    float gx=luma(cu+vec2(px.x,0))-luma(cu-vec2(px.x,0)), gy=luma(cu+vec2(0,px.y))-luma(cu-vec2(0,px.y));
+    float e=smoothstep(0.04,0.25,length(vec2(gx,gy)));
+    c+=pal(luma(cu)*0.8+uTime*0.03)*e*uCamAmt*uDt*9.0;
+  }
+  o=vec4(min(c,vec3(12.0)),1.0);
+}`;
+
+// Particles: stateless rose-curve orbits arranged with dihedral symmetry.
+const VS_PART = `#version 300 es
+precision highp float;
+uniform vec2 uRes, uPtr, uGrav, uCtr;
+uniform float uDilate, uYaw, uPitch, uRoll;
+uniform float uScale, uTime, uSym, uLobes, uPulse, uSize, uAudio, uSeed, uPtrAmt, uGain, uCharge;
+${PAL_GLSL}
+out vec3 vCol;
+float h(float n){ return fract(sin(n*12.9898+uSeed*78.233)*43758.5453); }
+void main(){
+  // Every motif lives in one wedge [0, PI/sym] and is copied 2*sym times
+  // (rotations + mirror images) -> a true kaleidoscope with seamless edges.
+  float id=float(gl_VertexID);
+  float copies=uSym*2.0;
+  float cp=mod(id,copies), k=floor(id/copies);
+  float h1=h(k), h2=h(k+0.173), h3=h(k+0.531), h4=h(k+0.917);
+  float t=uTime;
+  float wedge=3.14159/uSym;
+  float ring=floor(h1*5.0);
+  float breathe=1.0+uPulse*0.14*sin(t*1.7+ring*0.9)+uAudio*0.35*h3;
+  float u, r;
+  if(h3<0.62){                       // petals: particles glide along rose rings
+    float sp=(0.03+0.06*fract(h4*7.0))*(mod(ring,2.0)>0.5?-1.0:1.0);
+    u=abs(fract(h2+t*sp)*2.0-1.0);   // ping-pong across the wedge
+    float R=0.07+0.095*ring;
+    r=R*(1.0+cos(u*3.14159*(uLobes+1.0+ring))*(0.2+0.13*sin(t*0.35+ring*1.7)));
+    r+=0.004*(h4-0.5);
+  } else if(h3<0.84){                // spokes: particles shoot outward along fixed rays
+    u=floor(h2*3.0)/2.0;
+    r=0.03+0.52*fract(h1+t*(0.03+0.04*h4));
+    r+=0.01*sin(r*40.0+t);
+  } else {                           // dust
+    u=h2; r=0.05+0.5*pow(h1,0.7)+0.02*sin(t*0.5+h4*30.0);
+  }
+  r*=breathe;
+  if(uCharge>0.5) r*=1.0-0.05*fract(t*0.6+h1);   // charging: current pulls inward
+  r=uDilate+r*(1.0-uDilate*1.4);                   // pupil: open mouth -> wider hole
+  float th=u*wedge;
+  vec2 p=vec2(cos(th),sin(th))*r;
+  if(mod(cp,2.0)>0.5) p.y=-p.y;
+  float ang=floor(cp/2.0)*2.0*wedge; p=mat2(cos(ang),sin(ang),-sin(ang),cos(ang))*p;
+  // head pose: roll turns the eye, yaw/pitch tip it in 3D like a disc facing you
+  p=mat2(cos(uRoll),sin(uRoll),-sin(uRoll),cos(uRoll))*p;
+  vec3 q3=vec3(p.x*cos(uYaw), p.y, -p.x*sin(uYaw));
+  q3=vec3(q3.x, q3.y*cos(uPitch)-q3.z*sin(uPitch), q3.y*sin(uPitch)+q3.z*cos(uPitch));
+  p=q3.xy/(1.0+q3.z*1.3);
+  p+=vec2(sin(uYaw),-sin(uPitch))*0.07;
+  float asp=uRes.x/uRes.y;
+  p*=min(asp,1.0)*0.98*uScale;
+  p+=uCtr;
+  p+=uGrav*0.12;
+  vec2 d=p-uPtr; float dl=length(d);
+  p+=d/(dl+1e-4)*0.10*exp(-dl*dl/0.015)*uPtrAmt;
+  gl_Position=vec4(p.x*2.0/asp,p.y*2.0,0.0,1.0);
+  gl_PointSize=uSize*(0.55+h4*0.9);
+  vCol=pal(ring*0.17+u*0.12+(h3>0.62?0.45:0.0)+t*0.008)*uGain*(0.45+0.55*h4)*(1.0+uAudio*2.5);
+}`;
+const FS_PART = `#version 300 es
+precision highp float;
+in vec3 vCol; out vec4 o;
+void main(){ vec2 c=gl_PointCoord-0.5; float a=smoothstep(0.5,0.0,length(c)); o=vec4(vCol*a,1.0); }`;
+
+// Display: optional kaleidoscope fold, glow, chroma split, tonemap, grain, vignette.
+const FS_DISP = `#version 300 es
+precision highp float;
+uniform sampler2D uTex; uniform vec2 uRes, uCtr; uniform float uKal, uSym, uTime;
+${PAL_GLSL}
+out vec4 o;
+vec2 fold(vec2 uv){ float asp=uRes.x/uRes.y; vec2 p=(uv-0.5)*vec2(asp,1.0)-uCtr;
+  float r=length(p), a=atan(p.y,p.x), seg=6.28318/uSym; a=mod(a,seg); a=min(a,seg-a);
+  return (vec2(cos(a),sin(a))*r+uCtr)/vec2(asp,1.0)+0.5; }
+vec3 look(vec2 uv){
+  vec2 px=1.0/uRes; vec2 dir=(uv-0.5)*0.004;
+  vec3 c=vec3(texture(uTex,uv+dir).r,texture(uTex,uv).g,texture(uTex,uv-dir).b);
+  vec3 g=vec3(0);
+  for(int i=0;i<6;i++){ float a=float(i)*1.0472+0.3; vec2 v=vec2(cos(a),sin(a));
+    g+=texture(uTex,uv+v*px*7.0).rgb*0.6+texture(uTex,uv+v*px*20.0).rgb*0.4; }
+  return c+g/6.0*0.55;
+}
+float hash(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+void main(){
+  vec2 uv=gl_FragCoord.xy/uRes;
+  vec3 c;
+  if(uKal<0.02) c=look(uv);
+  else if(uKal>0.98) c=look(fold(uv));
+  else c=mix(look(uv),look(fold(uv)),uKal);
+  c=1.0-exp(-c*1.5);
+  c=pow(c,vec3(1.15));
+  c+=pal(0.0)*0.025;
+  vec2 q=uv-0.5; c*=1.0-dot(q,q)*0.9;
+  c+=(hash(gl_FragCoord.xy+fract(uTime)*91.0)-0.5)*0.035;
+  o=vec4(c,1.0);
+}`;
+
+function compile(vsSrc, fsSrc) {
+  const mk = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) + '\n' + src); return s; };
+  const p = gl.createProgram();
+  gl.attachShader(p, mk(gl.VERTEX_SHADER, vsSrc)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fsSrc)); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const cache = {};
+  return { p, u: n => (n in cache ? cache[n] : (cache[n] = gl.getUniformLocation(p, n))) };
+}
+const progFeed = compile(VS_QUAD, FS_FEED);
+const progPart = compile(VS_PART, FS_PART);
+const progDisp = compile(VS_QUAD, FS_DISP);
+gl.bindVertexArray(gl.createVertexArray());
+
+const floatOK = !!gl.getExtension('EXT_color_buffer_float');
+function makeTarget(w, h) {
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  if (floatOK) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+  else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+  gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+  return { t, fb };
+}
+let W = 0, H = 0, A = null, B = null, pxScale = 1;
+function resize() {
+  const iw = innerWidth, ih = innerHeight;
+  pxScale = Math.min(devicePixelRatio || 1, 2, Math.sqrt(2.4e6 / (iw * ih)));
+  const w = Math.max(2, Math.floor(iw * pxScale)), h = Math.max(2, Math.floor(ih * pxScale));
+  if (w === W && h === H) return;
+  W = cv.width = w; H = cv.height = h;
+  [A, B].forEach(x => { if (x) { gl.deleteTexture(x.t); gl.deleteFramebuffer(x.fb); } });
+  A = makeTarget(W, H); B = makeTarget(W, H);
+}
+resize(); addEventListener('resize', resize);
+function clearCanvas() { [A, B].forEach(x => { gl.bindFramebuffer(gl.FRAMEBUFFER, x.fb); gl.clear(gl.COLOR_BUFFER_BIT); }); }
+
+// camera texture
+const camTex = gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D, camTex);
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+/* =====================================================================
+   4. INPUT: pointer stirring + power-ups
+   ===================================================================== */
+const ptr = { x: 0, y: 0, vx: 0, vy: 0, amt: 0, last: 0, down: false };
+function toP(e) { const asp = innerWidth / innerHeight; return [(e.clientX / innerWidth - 0.5) * asp, 0.5 - e.clientY / innerHeight]; }
+let lastMove = 0;
+cv.addEventListener('pointerdown', e => { ptr.down = true; const [x, y] = toP(e); ptr.x = x; ptr.y = y; ptr.last = performance.now(); cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointerup', () => { ptr.down = false; });
+cv.addEventListener('pointercancel', () => { ptr.down = false; });
+cv.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse' && !ptr.down) return;
+  const now = performance.now(), [x, y] = toP(e), dt = Math.max(8, now - ptr.last) / 1000;
+  if (now - ptr.last < 200) { ptr.vx += ((x - ptr.x) / dt - ptr.vx) * 0.5; ptr.vy += ((y - ptr.y) / dt - ptr.vy) * 0.5; }
+  ptr.x = x; ptr.y = y; ptr.last = now; lastMove = now;
+  $('#hint').style.opacity = 0.35;
+});
+
+// --- WebAudio coin blip ---
+let actx = null;
+function ac() { if (!actx) { const C = window.AudioContext || window.webkitAudioContext; if (C) actx = new C(); } if (actx && actx.state === 'suspended') actx.resume(); return actx; }
+function coin() {
+  const a = ac(); if (!a) return;
+  const t = a.currentTime, o = a.createOscillator(), g = a.createGain();
+  o.type = 'square'; o.frequency.setValueAtTime(988, t); o.frequency.setValueAtTime(1319, t + 0.08);
+  g.gain.setValueAtTime(0.06, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + 0.36);
+}
+
+const PU = { mic: null, tilt: null, cam: null };
+let audioLevel = 0, grav = [0, 0], camAmt = 0, camScale = [1, 1], camShow = false;
+function setCamView(on) {
+  camShow = on; const b = $('#camView');
+  b.classList.toggle('on', on); b.querySelector('small').textContent = on ? 'ON' : 'OFF';
+}
+$('#camView').addEventListener('click', () => { coinSoft(); setCamView(!camShow); });
+const video = document.createElement('video'); video.muted = true; video.playsInline = true; video.setAttribute('playsinline', '');
+
+/* ---------- face tracking (MediaPipe, vendored, runs on-device) ---------- */
+const face = { lm: null, loading: false, failed: false, found: false, lastT: -1, miss: 0, base: null, cal: [],
+  tj: 0, ty: 0, tp: 0, tr: 0, jaw: 0, yaw: 0, pitch: 0, roll: 0 };
+async function loadFace() {
+  if (face.lm || face.loading) return;
+  face.loading = true; camLabel();
+  try {
+    const { FaceLandmarker, FilesetResolver } = await import('./vendor/vision_bundle.mjs');
+    const fs = await FilesetResolver.forVisionTasks(new URL('vendor/wasm', location.href).href);
+    const opts = delegate => ({ baseOptions: { modelAssetPath: new URL('vendor/face_landmarker.task', location.href).href, delegate },
+      runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true });
+    try { face.lm = await FaceLandmarker.createFromOptions(fs, opts('GPU')); }
+    catch { face.lm = await FaceLandmarker.createFromOptions(fs, opts('CPU')); }
+  } catch (e) { console.warn('face tracking unavailable', e); face.failed = true; }
+  face.loading = false; camLabel();
+}
+const ang = x => Math.max(-0.75, Math.min(0.75, x));
+function trackFace(now) {
+  if (PU.cam && face.lm && video.readyState >= 2 && video.currentTime !== face.lastT) {
+    face.lastT = video.currentTime;
+    let r = null; try { r = face.lm.detectForVideo(video, now); } catch {}
+    if (r && r.faceBlendshapes && r.faceBlendshapes.length && r.facialTransformationMatrixes.length) {
+      const jaw = (r.faceBlendshapes[0].categories.find(c => c.categoryName === 'jawOpen') || {}).score || 0;
+      const m = r.facialTransformationMatrixes[0].data;            // column-major 4x4
+      const pose = [Math.asin(Math.max(-1, Math.min(1, -m[2]))), Math.atan2(m[6], m[10]), Math.atan2(m[1], m[0])];
+      if (!face.base) { face.cal.push(pose); if (face.cal.length >= 8) face.base = [0, 1, 2].map(i => face.cal.reduce((a, p) => a + p[i], 0) / face.cal.length); }
+      const b = face.base || pose;
+      // the camera view is mirrored, so yaw and roll flip to feel like a mirror
+      face.tj = Math.max(0, Math.min(1, (jaw - 0.04) / 0.55));
+      face.ty = ang(-(pose[0] - b[0]) * 1.3); face.tp = ang((pose[1] - b[1]) * 1.3); face.tr = ang(-(pose[2] - b[2]) * 1.2);
+      if (!face.found) { face.found = true; $('#hint').textContent = 'OPEN YOUR MOUTH · TURN AND TILT YOUR HEAD'; $('#hint').style.opacity = 1; }
+      face.miss = 0;
+    } else if (++face.miss > 20) { face.found = false; if (face.miss > 120) { face.base = null; face.cal = []; } }
+  }
+  const on = PU.cam && face.found, k = 0.3;
+  face.jaw += ((on ? face.tj : 0) - face.jaw) * k;
+  face.yaw += ((on ? face.ty : 0) - face.yaw) * k;
+  face.pitch += ((on ? face.tp : 0) - face.pitch) * k;
+  face.roll += ((on ? face.tr : 0) - face.roll) * k;
+  const live = !!(PU.cam && face.lm);
+  S.mouth.locked = S.yaw.locked = S.roll.locked = !live;
+  if (live) {
+    S.mouth.v = face.jaw; S.mouth.raw = Math.round(face.jaw * 100) + '%';
+    S.yaw.v = 0.5 + face.yaw / 1.5; S.yaw.raw = Math.round(face.yaw * 57.3) + '°';
+    S.roll.v = 0.5 + face.roll / 1.5; S.roll.raw = Math.round(face.roll * 57.3) + '°';
+  } else { S.mouth.raw = S.yaw.raw = S.roll.raw = 'insert coin'; }
+}
+let camText = '';
+function camLabel() {
+  const el = document.querySelector('[data-pu=cam] small'); if (!el || !PU.cam) return;
+  const t = face.loading ? 'LOADING FACE…' : face.failed ? 'CAM ONLY' : face.found ? 'FACE ✓' : 'FIND FACE';
+  if (t !== camText) { camText = t; el.textContent = t; }
+}
+
+async function toggle(kind, btn) {
+  coin();
+  if (PU[kind]) { PU[kind].stop(); PU[kind] = null; btn.classList.remove('on'); btn.querySelector('small').textContent = 'INSERT COIN'; return; }
+  try {
+    if (kind === 'mic') {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false } });
+      const a = ac(), src = a.createMediaStreamSource(stream), an = a.createAnalyser(); an.fftSize = 512; src.connect(an);
+      const buf = new Uint8Array(an.frequencyBinCount);
+      PU.mic = { an, buf, stop: () => { stream.getTracks().forEach(t => t.stop()); src.disconnect(); audioLevel = 0; S.mic.locked = true; S.mic.raw = 'insert coin'; S.mic.v = 0; } };
+      S.mic.locked = false;
+    } else if (kind === 'tilt') {
+      const DOE = window.DeviceOrientationEvent;
+      if (!DOE) throw new Error('na');
+      if (typeof DOE.requestPermission === 'function') { if (await DOE.requestPermission() !== 'granted') throw new Error('denied'); }
+      let base = null, got = false;
+      const on = e => {
+        if (e.beta == null) return; got = true;
+        if (!base) base = [e.gamma, e.beta];
+        const gx = Math.max(-1, Math.min(1, (e.gamma - base[0]) / 30)), gy = Math.max(-1, Math.min(1, (e.beta - base[1]) / 30));
+        grav = [gx, -gy]; S.tilt.v = 0.5 + gx * 0.5; S.tilt.raw = `${Math.round(e.gamma)}° ${Math.round(e.beta)}°`;
+      };
+      addEventListener('deviceorientation', on);
+      PU.tilt = { stop: () => { removeEventListener('deviceorientation', on); grav = [0, 0]; S.tilt.locked = true; S.tilt.raw = 'insert coin'; S.tilt.v = 0.5; } };
+      S.tilt.locked = false;
+      setTimeout(() => { if (!got && PU.tilt) { PU.tilt.stop(); PU.tilt = null; btn.classList.remove('on'); btn.classList.add('na'); btn.querySelector('small').textContent = 'NO SENSOR'; } }, 1500);
+    } else if (kind === 'cam') {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } });
+      video.srcObject = stream; await video.play();
+      $('#camView').hidden = false;
+      PU.cam = { stop: () => { $('#camView').hidden = true; setCamView(false); stream.getTracks().forEach(t => t.stop()); video.srcObject = null; face.found = false; face.base = null; face.cal = []; camText = ''; $('#hint').textContent = 'MOVE / DRAG TO STIR · PATCH TO REWIRE YOUR MACHINE'; } };
+    }
+    btn.classList.add('on'); btn.classList.remove('denied'); btn.querySelector('small').textContent = 'ACTIVE';
+    if (kind === 'cam') { camText = ''; loadFace(); camLabel(); }
+  } catch (err) {
+    btn.classList.add('denied'); btn.querySelector('small').textContent = err.message === 'na' ? 'NO SENSOR' : 'DENIED';
+    setTimeout(() => { btn.classList.remove('denied'); btn.querySelector('small').textContent = 'INSERT COIN'; }, 2200);
+  }
+  if (patchOpen) renderBay();
+}
+document.querySelectorAll('.slot[data-pu]').forEach(b => b.addEventListener('click', () => toggle(b.dataset.pu, b)));
+// TILT needs a motion sensor: only phones and tablets have one the browser can read.
+if (!HAS_TILT) document.querySelector('[data-pu=tilt]').hidden = true;
+if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) document.querySelectorAll('[data-pu=mic],[data-pu=cam]').forEach(b => b.classList.add('na'));
+
+/* =====================================================================
+   5. PATCH BAY
+   ===================================================================== */
+let patchOpen = false, armed = null; // armed = {type:'src'|'dst', id}
+const bay = $('#bay'), svg = $('#cables'), srcCol = $('#srcCol'), dstCol = $('#dstCol');
+const srcColor = {}; SOURCES; // filled in renderBay
+
+function renderBay() {
+  const used = [...new Set(PARAMS.map(p => wiring[p.id]))];
+  used.forEach((id, i) => srcColor[id] = CABLE_COLORS[i % CABLE_COLORS.length]);
+  srcCol.innerHTML = SOURCES.map(s => `
+    <div class="row src${armed && armed.type === 'src' && armed.id === s.id ? ' armed' : ''}" data-src="${s.id}" style="--jc:${srcColor[s.id] || 'var(--neon)'}">
+      <div class="txt"><span class="lb">${s.label}${s.live ? ' ●' : ''}</span><span class="vl${s.known && !s.locked ? '' : ' na'}" data-raw="${s.id}">${esc(s.raw)}</span></div>
+      <span class="jack${srcColor[s.id] ? ' used' : ''}"></span>
+    </div>`).join('');
+  dstCol.innerHTML = PARAMS.map(p => `
+    <div class="row dst${armed && armed.type === 'dst' && armed.id === p.id ? ' armed' : ''}" data-dst="${p.id}" style="--jc:${srcColor[wiring[p.id]]}">
+      <span class="jack used"></span>
+      <div class="txt" style="flex:1"><span class="lb">${p.label}</span><span class="vl" data-val="${p.id}"></span><div class="bar"><i data-bar="${p.id}"></i></div></div>
+    </div>`).join('');
+  drawCables(); updateBayValues();
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function jackPos(el) {
+  const b = bay.getBoundingClientRect(), r = el.querySelector('.jack').getBoundingClientRect();
+  return [r.left + r.width / 2 - b.left, r.top + r.height / 2 - b.top];
+}
+function cablePath(a, b) {
+  const dx = Math.max(24, Math.abs(b[0] - a[0]) * 0.6), sag = 18 + Math.abs(b[1] - a[1]) * 0.12;
+  return `M${a[0]},${a[1]} C${a[0] + dx},${a[1] + sag} ${b[0] - dx},${b[1] + sag} ${b[0]},${b[1]}`;
+}
+function drawCables(temp) {
+  let html = '';
+  PARAMS.forEach(p => {
+    const s = srcCol.querySelector(`[data-src="${wiring[p.id]}"]`), d = dstCol.querySelector(`[data-dst="${p.id}"]`);
+    if (!s || !d) return;
+    html += `<path class="cable" data-c="${p.id}" stroke="${srcColor[wiring[p.id]]}" d="${cablePath(jackPos(s), jackPos(d))}"/>`;
+  });
+  if (temp) html += `<path class="cable temp" d="${cablePath(temp[0], temp[1])}"/>`;
+  svg.innerHTML = html;
+}
+function fmt(p, v) {
+  if (P[p].int) return String(v);
+  if (p === 'trails') return v.toFixed(3);
+  return v.toFixed(2);
+}
+function updateBayValues() {
+  PARAMS.forEach(p => {
+    const t = target(p.id), n = (t - p.min) / (p.max - p.min);
+    const vl = dstCol.querySelector(`[data-val="${p.id}"]`), bar = dstCol.querySelector(`[data-bar="${p.id}"]`);
+    if (vl) vl.textContent = `${fmt(p.id, t)}  ← ${S[wiring[p.id]].label.toLowerCase()}`;
+    if (bar) bar.style.width = (clamp01(n) * 100).toFixed(1) + '%';
+  });
+  SOURCES.filter(s => s.live).forEach(s => { const el = srcCol.querySelector(`[data-raw="${s.id}"]`); if (el) { el.textContent = s.raw; el.classList.toggle('na', s.locked || !s.known && s.id !== 'hour'); } });
+}
+function connect(paramId, srcId) {
+  wiring[paramId] = srcId; saveWiring(); coinSoft();
+  renderBay();
+  const d = dstCol.querySelector(`[data-dst="${paramId}"]`);
+  if (d) { d.classList.add('hot'); setTimeout(() => d.classList.remove('hot'), 400); }
+}
+function coinSoft() {
+  const a = ac(); if (!a) return;
+  const t = a.currentTime, o = a.createOscillator(), g = a.createGain();
+  o.type = 'triangle'; o.frequency.setValueAtTime(660, t); o.frequency.exponentialRampToValueAtTime(1320, t + 0.06);
+  g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + 0.13);
+}
+
+// tap-tap patching (works for touch and mouse)
+let suppressClick = false;
+bay.addEventListener('click', e => {
+  if (suppressClick) { suppressClick = false; return; }
+  const s = e.target.closest('[data-src]'), d = e.target.closest('[data-dst]');
+  if (s) {
+    const id = s.dataset.src;
+    if (armed && armed.type === 'dst') { const pid = armed.id; armed = null; connect(pid, id); return; }
+    armed = armed && armed.type === 'src' && armed.id === id ? null : { type: 'src', id };
+    renderBay();
+  } else if (d) {
+    const id = d.dataset.dst;
+    if (armed && armed.type === 'src') { connect(id, armed.id); armed = { type: 'src', id: armed.id }; renderBay(); return; }
+    armed = armed && armed.type === 'dst' && armed.id === id ? null : { type: 'dst', id };
+    renderBay();
+  }
+});
+// mouse drag patching
+let drag = null;
+bay.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'mouse') return;
+  const s = e.target.closest('[data-src]'); if (!s) return;
+  drag = { id: s.dataset.src, x: e.clientX, y: e.clientY, moved: false, from: jackPos(s) };
+});
+addEventListener('pointermove', e => {
+  if (!drag) return;
+  if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) drag.moved = true;
+  if (drag.moved) { const b = bay.getBoundingClientRect(); drawCables([drag.from, [e.clientX - b.left, e.clientY - b.top]]); }
+});
+addEventListener('pointerup', e => {
+  if (!drag) return;
+  if (drag.moved) {
+    suppressClick = true; setTimeout(() => suppressClick = false, 50);
+    const el = document.elementFromPoint(e.clientX, e.clientY), d = el && el.closest('[data-dst]');
+    if (d) { armed = null; connect(d.dataset.dst, drag.id); } else drawCables();
+  }
+  drag = null;
+});
+dstCol.addEventListener('pointerover', e => { const d = e.target.closest('[data-dst]'); svg.querySelectorAll('.cable').forEach(c => c.classList.toggle('hot', !!d && c.dataset.c === d.dataset.dst)); });
+dstCol.addEventListener('pointerleave', () => svg.querySelectorAll('.cable').forEach(c => c.classList.remove('hot')));
+
+function setPatch(open) {
+  patchOpen = open; $('#patch').classList.toggle('open', open); $('#btnPatch').classList.toggle('on', open);
+  armed = null; if (open) renderBay();
+}
+$('#btnPatch').onclick = () => { coinSoft(); setPatch(!patchOpen); };
+$('#btnClose').onclick = () => setPatch(false);
+$('#btnDefault').onclick = () => { wiring = defaultWiring(); saveWiring(); coinSoft(); renderBay(); };
+$('#btnShuffle').onclick = () => {
+  const ids = SOURCES.map(s => s.id);
+  PARAMS.forEach(p => wiring[p.id] = ids[Math.floor(Math.random() * ids.length)]);
+  saveWiring(); coin(); renderBay();
+};
+addEventListener('resize', () => { if (patchOpen) drawCables(); });
+
+let saveNext = false;
+$('#btnSave').onclick = () => { coinSoft(); saveNext = true; };
+$('#btnReset').onclick = () => { coinSoft(); clearCanvas(); };
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const k = e.key.toLowerCase();
+  if (k === 'p') setPatch(!patchOpen);
+  else if (k === 's') saveNext = true;
+  else if (k === 'c') clearCanvas();
+  else if (k === 'escape') { if (armed) { armed = null; renderBay(); } else setPatch(false); }
+  else if (k === 'h') $('#hud').classList.toggle('idle');
+  else if (k === 'v' && PU.cam) setCamView(!camShow);
+  wake();
+});
+
+// HUD fades away when idle (only where there's a hover-capable pointer)
+let idleTimer = 0;
+function wake() { $('#hud').classList.remove('idle'); clearTimeout(idleTimer); if (matchMedia('(hover: hover)').matches) idleTimer = setTimeout(() => { if (!patchOpen) $('#hud').classList.add('idle'); }, 4500); }
+addEventListener('pointermove', wake); addEventListener('pointerdown', wake);
+
+/* =====================================================================
+   6. RENDER LOOP
+   ===================================================================== */
+let SEED = 0, started = false, sig = '';
+const ctr = [0, 0, 1];
+let t0 = performance.now(), tPrev = t0, frame = 0;
+
+function loop(now) {
+  requestAnimationFrame(loop);
+  let dt = Math.min(0.05, (now - tPrev) / 1000); tPrev = now;
+  const motion = REDUCED ? 0.3 : 1;
+  const time = (now - t0) / 1000 * motion;
+  dt *= motion;
+  frame++;
+
+  // smooth params toward targets
+  const k = 1 - Math.exp(-dt * 2.5 / motion);
+  PARAMS.forEach(p => { const t = target(p.id); cur[p.id] = cur[p.id] == null ? t : cur[p.id] + (t - cur[p.id]) * k; });
+
+  // pointer activity decays
+  const idle = (now - ptr.last) / 1000;
+  const want = ptr.down || idle < 0.15 ? 1 : 0;
+  ptr.amt += (want - ptr.amt) * (want ? 0.3 : 0.04);
+  if (idle > 0.08) { ptr.vx *= 0.9; ptr.vy *= 0.9; }
+
+  // mic
+  if (PU.mic) {
+    PU.mic.an.getByteTimeDomainData(PU.mic.buf); let s = 0;
+    for (let i = 0; i < PU.mic.buf.length; i++) { const v = (PU.mic.buf[i] - 128) / 128; s += v * v; }
+    const lvl = Math.min(1.5, Math.sqrt(s / PU.mic.buf.length) * 6);
+    audioLevel += (lvl - audioLevel) * (lvl > audioLevel ? 0.5 : 0.08);
+    S.mic.v = clamp01(audioLevel); S.mic.raw = Math.round(S.mic.v * 100) + '%';
+  }
+  // cam
+  if (PU.cam && video.readyState >= 2) {
+    gl.bindTexture(gl.TEXTURE_2D, camTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+    const va = video.videoWidth / video.videoHeight, sa = W / H;
+    camScale = sa > va ? [1, va / sa] : [sa / va, 1];
+    camAmt += ((camShow ? 1 : 0) - camAmt) * 0.05;
+  } else camAmt *= 0.95;
+
+  // slide the piece into the visible area while the patch bay is open
+  const mob = innerWidth <= 600, asp = innerWidth / innerHeight;
+  const ct = patchOpen ? (mob ? [0, 0.5 - (1 - 0.64) / 2, 0.62] : [-(Math.min(460, innerWidth) / innerHeight) / 2, 0, 0.85]) : [0, 0, 1];
+  ctr[0] += (ct[0] - ctr[0]) * 0.08; ctr[1] += (ct[1] - ctr[1]) * 0.08; ctr[2] += (ct[2] - ctr[2]) * 0.08;
+  trackFace(now);
+  if (PU.cam && frame % 10 === 0) camLabel();
+  const pal = palette(cur.palette);
+  const hue = cur.hue + time * 0.004;
+  const setPal = pr => { gl.uniform3fv(pr.u('uPA'), pal[0]); gl.uniform3fv(pr.u('uPB'), pal[1]); gl.uniform3fv(pr.u('uPC'), pal[2]); gl.uniform3fv(pr.u('uPD'), pal[3]); gl.uniform1f(pr.u('uHue'), hue); };
+  const sym = Math.max(2, Math.round(cur.sym));
+  const N = Math.round(Math.min(cur.density, matchMedia('(max-width: 600px)').matches ? 26000 : 60000) / (2 * sym)) * 2 * sym;
+  const decay = cur.trails;
+  const pulse = cur.pulse * (0.5 + 0.5 * Math.sin(time * 1.3)) + (S.bat.charging ? 0.3 : 0);
+
+  // --- feedback pass ---
+  gl.bindFramebuffer(gl.FRAMEBUFFER, B.fb); gl.viewport(0, 0, W, H);
+  gl.disable(gl.BLEND);
+  gl.useProgram(progFeed.p);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, A.t); gl.uniform1i(progFeed.u('uPrev'), 0);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, camTex); gl.uniform1i(progFeed.u('uCam'), 1);
+  gl.uniform2f(progFeed.u('uRes'), W, H);
+  gl.uniform1f(progFeed.u('uTime'), time); gl.uniform1f(progFeed.u('uDt'), dt);
+  gl.uniform1f(progFeed.u('uFlow'), cur.flow * (1 + audioLevel)); gl.uniform1f(progFeed.u('uTurb'), cur.turb);
+  gl.uniform1f(progFeed.u('uDecay'), decay); gl.uniform1f(progFeed.u('uZoom'), cur.zoom + audioLevel * 0.25 + face.jaw * 0.3);
+  gl.uniform1f(progFeed.u('uSpin'), cur.spin); gl.uniform1f(progFeed.u('uSeed'), SEED);
+  gl.uniform2f(progFeed.u('uPtr'), ptr.x, ptr.y); gl.uniform2f(progFeed.u('uPtrVel'), ptr.vx, ptr.vy); gl.uniform1f(progFeed.u('uPtrAmt'), ptr.amt);
+  gl.uniform2f(progFeed.u('uGrav'), grav[0], grav[1]);
+  gl.uniform1f(progFeed.u('uCamAmt'), camAmt); gl.uniform2f(progFeed.u('uCamScale'), camScale[0], camScale[1]);
+  gl.uniform2f(progFeed.u('uCtr'), ctr[0], ctr[1]);
+  setPal(progFeed);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  // --- particles, added into the same buffer ---
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+  gl.useProgram(progPart.p);
+  gl.uniform2f(progPart.u('uRes'), W, H); gl.uniform1f(progPart.u('uTime'), time);
+  gl.uniform1f(progPart.u('uSym'), sym); gl.uniform1f(progPart.u('uLobes'), Math.round(cur.lobes));
+  gl.uniform1f(progPart.u('uPulse'), pulse); gl.uniform1f(progPart.u('uAudio'), audioLevel);
+  gl.uniform1f(progPart.u('uSize'), cur.fine * (H / 1000) * 1.15);
+  gl.uniform1f(progPart.u('uSeed'), SEED); gl.uniform1f(progPart.u('uCharge'), S.bat.charging ? 1 : 0);
+  gl.uniform2f(progPart.u('uPtr'), ptr.x, ptr.y); gl.uniform1f(progPart.u('uPtrAmt'), ptr.amt);
+  gl.uniform2f(progPart.u('uGrav'), grav[0], grav[1]);
+  const gain = 5.5 * (1 - decay) * Math.sqrt(12000 / N) * (floatOK ? 1 : 2.5) * Math.min(2, 2.2 / cur.fine);
+  gl.uniform1f(progPart.u('uGain'), gain);
+  gl.uniform1f(progPart.u('uDilate'), 0.22 * face.jaw); gl.uniform1f(progPart.u('uYaw'), face.yaw);
+  gl.uniform1f(progPart.u('uPitch'), face.pitch); gl.uniform1f(progPart.u('uRoll'), face.roll);
+  gl.uniform2f(progPart.u('uCtr'), ctr[0], ctr[1]); gl.uniform1f(progPart.u('uScale'), ctr[2]);
+  setPal(progPart);
+  gl.drawArrays(gl.POINTS, 0, N);
+  gl.disable(gl.BLEND);
+
+  // --- display ---
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
+  gl.useProgram(progDisp.p);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, B.t); gl.uniform1i(progDisp.u('uTex'), 0);
+  gl.uniform2f(progDisp.u('uRes'), W, H); gl.uniform1f(progDisp.u('uTime'), time);
+  gl.uniform1f(progDisp.u('uKal'), cur.kal); gl.uniform1f(progDisp.u('uSym'), sym);
+  gl.uniform2f(progDisp.u('uCtr'), ctr[0], ctr[1]);
+  setPal(progDisp);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  if (saveNext) {
+    saveNext = false;
+    cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `machine-portrait-${sig.replace('·', '')}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
+  }
+  [A, B] = [B, A];
+  if (patchOpen && frame % 8 === 0) updateBayValues();
+}
+
+/* =====================================================================
+   7. INTRO: the séance
+   ===================================================================== */
+const DOTS = 20;
+function line(label, val) {
+  const l = label.length >= DOTS ? label + ' ' : label + ' ' + '.'.repeat(DOTS - label.length - 1) + ' ';
+  return `${esc(l)}<span class="v">${esc(String(val).slice(0, 22))}</span>`;
+}
+async function intro() {
+  const log = $('#log');
+  log.innerHTML = '<span class="m">&gt; READING MACHINE…</span>\n';
+  sig = await readMachine();
+  SEED = hash01(sig);
+  $('#sig').textContent = sig;
+  wiring = loadWiring();
+  PARAMS.forEach(p => cur[p.id] = target(p.id));
+  requestAnimationFrame(loop);
+
+  const lines = [
+    '<span class="m">&gt; NOTHING LEAVES THIS BROWSER.</span>', '',
+    ...SOURCES.filter(s => !s.locked).map(s => line(s.label, s.raw)), '',
+    `SIGNATURE ${'.'.repeat(DOTS - 10)} <span class="s">${sig}</span>`,
+    `<span class="m">&gt; ${PARAMS.length} VISUALS PATCHED TO YOUR MACHINE.</span>`,
+  ];
+  let i = 0, skip = REDUCED;
+  const done = () => { log.innerHTML = log.innerHTML.split('\n')[0] + '\n' + lines.join('\n'); $('#start').classList.add('show'); };
+  $('#intro').addEventListener('click', e => { if (e.target.id === 'start') return; if (!skip) { skip = true; } else begin(); });
+  await new Promise(res => {
+    const step = () => {
+      if (skip || i >= lines.length) { done(); return res(); }
+      log.innerHTML += lines[i++] + '\n';
+      setTimeout(step, 85);
+    };
+    step();
+  });
+}
+function begin() {
+  if (started) return; started = true;
+  coin();
+  $('#intro').classList.add('gone');
+  wake();
+  setTimeout(() => { $('#hint').style.opacity = 0.35; }, 9000);
+}
+$('#start').addEventListener('click', begin);
+addEventListener('keydown', e => { if (!started && (e.key === 'Enter' || e.key === ' ')) begin(); });
+intro();
+</script>
+</body>
+</html>
