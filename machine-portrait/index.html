@@ -294,6 +294,8 @@ async function readMachine() {
   addSource('mouth', 'MOUTH OPEN', 'insert coin', 0, { stable: false, live: true, locked: true });
   addSource('yaw', 'HEAD TURN', 'insert coin', 0.5, { stable: false, live: true, locked: true });
   addSource('roll', 'HEAD TILT', 'insert coin', 0.5, { stable: false, live: true, locked: true });
+  addSource('smile', 'SMILE', 'insert coin', 0, { stable: false, live: true, locked: true });
+  addSource('brows', 'EYEBROWS', 'insert coin', 0, { stable: false, live: true, locked: true });
 
   const sigSrc = SOURCES.filter(s => s.stable).map(s => s.id + '=' + s.raw).join('|');
   const h = hex(sigSrc, 8);
@@ -352,8 +354,10 @@ function palette(v) {
 /* =====================================================================
    3. SHADERS
    ===================================================================== */
-const PAL_GLSL = `uniform vec3 uPA,uPB,uPC,uPD; uniform float uHue;
-vec3 pal(float t){ return clamp(uPA + uPB*cos(6.28318*(uPC*(t+uHue)+uPD)),0.0,1.0); }`;
+const PAL_GLSL = `uniform vec3 uPA,uPB,uPC,uPD; uniform float uHue, uWarm, uGray;
+vec3 pal(float t){ vec3 c=clamp(uPA + uPB*cos(6.28318*(uPC*(t+uHue)+uPD)),0.0,1.0);
+  c=mix(c, c*vec3(1.3,0.95,0.55)+vec3(0.10,0.04,0.0), uWarm);      // smile: warmer
+  return mix(c, vec3(dot(c,vec3(0.3,0.59,0.11))), uGray); }`;      // frown: drained
 
 const VS_QUAD = `#version 300 es
 void main(){ vec2 p=vec2(float((gl_VertexID<<1)&2), float(gl_VertexID&2)); gl_Position=vec4(p*2.0-1.0,0.0,1.0); }`;
@@ -404,7 +408,8 @@ void main(){
 const VS_PART = `#version 300 es
 precision highp float;
 uniform vec2 uRes, uPtr, uGrav, uCtr;
-uniform float uDilate, uYaw, uPitch, uRoll, uShapeA, uShapeB, uMorph;
+uniform float uDilate, uYaw, uPitch, uRoll, uShapeA, uShapeB, uMorph, uSpark, uAlpha;
+uniform vec2 uShake;
 uniform float uScale, uTime, uSym, uLobes, uPulse, uSize, uAudio, uSeed, uPtrAmt, uGain, uCharge;
 ${PAL_GLSL}
 out vec3 vCol;
@@ -431,7 +436,7 @@ void main(){
   float wedge=3.14159/uSym;
   float ring=floor(h1*5.0);
   float breathe=1.0+uPulse*0.14*sin(t*1.7+ring*0.9)+uAudio*0.35*h3;
-  float u, r;
+  float u, r, spark=0.0;
   if(h3<0.62){                       // petals: particles glide along rose rings
     float sp=(0.03+0.06*fract(h4*7.0))*(mod(ring,2.0)>0.5?-1.0:1.0);
     u=abs(fract(h2+t*sp)*2.0-1.0);   // ping-pong across the wedge
@@ -442,8 +447,11 @@ void main(){
     u=floor(h2*3.0)/2.0;
     r=0.03+0.52*fract(h1+t*(0.03+0.04*h4));
     r+=0.01*sin(r*40.0+t);
-  } else {                           // dust
-    u=h2; r=0.05+0.5*pow(h1,0.7)+0.02*sin(t*0.5+h4*30.0);
+  } else {                           // dust; a smile turns it into sparks flying outward
+    u=h2; float rd=0.05+0.5*pow(h1,0.7)+0.02*sin(t*0.5+h4*30.0);
+    float life=fract(h1+t*(0.2+0.3*h4));
+    r=mix(rd,0.06+0.62*life,uSpark);
+    spark=uSpark*(1.0-life)*4.0;
   }
   r*=breathe;
   if(uCharge>0.5) r*=1.0-0.05*fract(t*0.6+h1);   // charging: current pulls inward
@@ -457,7 +465,7 @@ void main(){
   vec3 q3=vec3(p.x*cos(uYaw), p.y, -p.x*sin(uYaw));
   q3=vec3(q3.x, q3.y*cos(uPitch)-q3.z*sin(uPitch), q3.y*sin(uPitch)+q3.z*cos(uPitch));
   p=q3.xy/(1.0+q3.z*1.3);
-  p+=vec2(sin(uYaw),-sin(uPitch))*0.07;
+  p+=vec2(sin(uYaw),-sin(uPitch))*0.07+uShake;
   float asp=uRes.x/uRes.y;
   p*=min(asp,1.0)*0.98*uScale;
   p+=uCtr;
@@ -466,7 +474,7 @@ void main(){
   p+=d/(dl+1e-4)*0.10*exp(-dl*dl/0.015)*uPtrAmt;
   gl_Position=vec4(p.x*2.0/asp,p.y*2.0,0.0,1.0);
   gl_PointSize=uSize*(0.55+h4*0.9);
-  vCol=pal(ring*0.17+u*0.12+(h3>0.62?0.45:0.0)+t*0.008)*uGain*(0.45+0.55*h4)*(1.0+uAudio*2.5);
+  vCol=pal(ring*0.17+u*0.12+(h3>0.62?0.45:0.0)+t*0.008)*uGain*uAlpha*(0.45+0.55*h4)*(1.0+uAudio*2.5)*(1.0+spark);
 }`;
 const FS_PART = `#version 300 es
 precision highp float;
@@ -476,14 +484,14 @@ void main(){ vec2 c=gl_PointCoord-0.5; float a=smoothstep(0.5,0.0,length(c)); o=
 // Display: optional kaleidoscope fold, glow, chroma split, tonemap, grain, vignette.
 const FS_DISP = `#version 300 es
 precision highp float;
-uniform sampler2D uTex; uniform vec2 uRes, uCtr; uniform float uFlash, uKal, uSym, uTime;
+uniform sampler2D uTex; uniform vec2 uRes, uCtr; uniform float uGlitch, uFlash, uKal, uSym, uTime;
 ${PAL_GLSL}
 out vec4 o;
 vec2 fold(vec2 uv){ float asp=uRes.x/uRes.y; vec2 p=(uv-0.5)*vec2(asp,1.0)-uCtr;
   float r=length(p), a=atan(p.y,p.x), seg=6.28318/uSym; a=mod(a,seg); a=min(a,seg-a);
   return (vec2(cos(a),sin(a))*r+uCtr)/vec2(asp,1.0)+0.5; }
 vec3 look(vec2 uv){
-  vec2 px=1.0/uRes; vec2 dir=(uv-0.5)*0.004;
+  vec2 px=1.0/uRes; vec2 dir=(uv-0.5)*0.004*(1.0+uGlitch*7.0);
   vec3 c=vec3(texture(uTex,uv+dir).r,texture(uTex,uv).g,texture(uTex,uv-dir).b);
   vec3 g=vec3(0);
   for(int i=0;i<6;i++){ float a=float(i)*1.0472+0.3; vec2 v=vec2(cos(a),sin(a));
@@ -493,12 +501,18 @@ vec3 look(vec2 uv){
 float hash(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
 void main(){
   vec2 uv=gl_FragCoord.xy/uRes;
+  if(uGlitch>0.01){                                   // raised brows: tearing scanline glitch
+    float fr=floor(uTime*18.0), band=floor(uv.y*30.0);
+    if(hash(vec2(band,fr))<uGlitch*0.5) uv.x+=(hash(vec2(band*1.7,fr+3.0))-0.5)*0.09*uGlitch;
+  }
   vec3 c;
   if(uKal<0.02) c=look(uv);
   else if(uKal>0.98) c=look(fold(uv));
   else c=mix(look(uv),look(fold(uv)),uKal);
   c=1.0-exp(-c*1.5);
   c=pow(c,vec3(1.15));
+  c*=mix(vec3(1.0),vec3(1.18,1.0,0.78),uWarm*0.7);
+  c=mix(c,vec3(dot(c,vec3(0.3,0.59,0.11))),uGray*0.9);
   c+=pal(0.0)*0.025;
   c+=(pal(0.55)+0.25)*uFlash*0.35*max(0.0,1.0-length((uv-0.5)*vec2(uRes.x/uRes.y,1.0)-uCtr)*1.4);
   vec2 q=uv-0.5; c*=1.0-dot(q,q)*0.9;
@@ -589,9 +603,20 @@ function setCamView(on) {
 $('#camView').addEventListener('click', () => { coinSoft(); setCamView(!camShow); });
 const video = document.createElement('video'); video.muted = true; video.playsInline = true; video.setAttribute('playsinline', '');
 
-/* ---------- face tracking (MediaPipe in a Web Worker, vendored, runs on-device) ---------- */
-const face = { worker: null, ready: false, loading: false, failed: false, found: false, busy: false, lastT: -1, miss: 0,
-  base: null, cal: [], tj: 0, ty: 0, tp: 0, tr: 0, jaw: 0, yaw: 0, pitch: 0, roll: 0, closed: false, lastBlink: 0 };
+/* ---------- face tracking (MediaPipe in a Web Worker, vendored, runs on-device, up to 2 faces) ---------- */
+const face = { worker: null, ready: false, loading: false, failed: false, busy: false, lastT: -1, two: 0, main: 0 };
+const EXPR = ['jaw', 'yaw', 'pitch', 'roll', 'brow', 'smile', 'frown'];
+function newSlot() {
+  const s = { found: false, miss: 0, base: null, cal: [], cx: 0.5, cy: 0.5, w: 0.3, t: {},
+    closed: false, lastBlink: 0, wink: 0, winkN: 0, winkArmed: true, spin: 0,
+    pal: 0, a: 0, b: 0, morph: 1, ex: 0, ey: 0, es: 1, alpha: 0 };
+  EXPR.forEach(k => { s[k] = 0; s.t[k] = 0; });
+  return s;
+}
+const F = [newSlot(), newSlot()];
+F[0].alpha = 1;
+function resetFaces() { F.forEach(s => { s.found = false; s.base = null; s.cal = []; s.miss = 0; }); face.two = 0; }
+
 function loadFace() {
   if (face.worker) return;
   face.loading = true; camLabel();
@@ -601,61 +626,112 @@ function loadFace() {
       const m = e.data;
       if (m.type === 'ready') { face.ready = true; face.loading = false; camLabel(); }
       else if (m.type === 'error') { console.warn('face tracking unavailable', m.msg); face.failed = true; face.loading = false; camLabel(); }
-      else if (m.type === 'result') { face.busy = false; onFace(m.face); }
+      else if (m.type === 'result') { face.busy = false; onFaces(m.faces); }
     };
     w.onerror = e => { console.warn('face worker failed', e.message); face.failed = true; face.loading = false; camLabel(); };
     w.postMessage({ type: 'init', base: new URL('./', location.href).href });
   } catch (e) { console.warn('face tracking unavailable', e); face.failed = true; face.loading = false; camLabel(); }
 }
 const ang = x => Math.max(-0.75, Math.min(0.75, x));
-function onFace(f) {
-  if (!f) { if (++face.miss > 20) { face.found = false; if (face.miss > 120) { face.base = null; face.cal = []; } } return; }
-  const m = f.m;                                                       // column-major 4x4
-  const pose = [Math.asin(Math.max(-1, Math.min(1, -m[2]))), Math.atan2(m[6], m[10]), Math.atan2(m[1], m[0])];
-  if (!face.base) { face.cal.push(pose); if (face.cal.length >= 8) face.base = [0, 1, 2].map(i => face.cal.reduce((a, p) => a + p[i], 0) / face.cal.length); }
-  const b = face.base || pose;
-  // the camera view is mirrored, so yaw and roll flip to feel like a mirror
-  face.tj = Math.max(0, Math.min(1, (f.jaw - 0.04) / 0.55));
-  face.ty = ang(-(pose[0] - b[0]) * 1.3); face.tp = ang((pose[1] - b[1]) * 1.3); face.tr = ang(-(pose[2] - b[2]) * 1.2);
-  // blink: trigger on the close, re-arm once the eyes are open again
-  const now = performance.now();
-  if (!face.closed && f.blink > 0.45 && now - face.lastBlink > 250) { face.closed = true; face.lastBlink = now; if (face.found) doBlink(); }
-  else if (face.closed && f.blink < 0.25) face.closed = false;
-  if (!face.found) { face.found = true; $('#hint').textContent = 'OPEN YOUR MOUTH · TURN YOUR HEAD · BLINK'; $('#hint').style.opacity = 1; }
-  face.miss = 0;
+const c01 = x => Math.max(0, Math.min(1, x));
+
+function onFaces(list) {
+  // keep each person in the same slot: match by horizontal position
+  const d = (s, f) => s.found ? Math.abs(s.cx - f.cx) : 0.5;
+  let assign = [];
+  if (list.length === 1) assign = [d(F[0], list[0]) <= d(F[1], list[0]) ? 0 : 1];
+  else if (list.length >= 2) assign = d(F[0], list[0]) + d(F[1], list[1]) <= d(F[0], list[1]) + d(F[1], list[0]) ? [0, 1] : [1, 0];
+  const hit = [false, false];
+  assign.forEach((slot, i) => { hit[slot] = true; updateSlot(slot, list[i]); });
+  hit.forEach((h, i) => { if (h) return; const s = F[i]; if (++s.miss > 20) { s.found = false; if (s.miss > 120) { s.base = null; s.cal = []; } } });
+  if (F[0].found || F[1].found) {
+    if (!face.hinted) { face.hinted = true; $('#hint').textContent = 'BLINK · WINK · RAISE BROWS · SMILE · OPEN MOUTH'; $('#hint').style.opacity = 1; }
+  }
+  const two = F[0].found && F[1].found;
+  if (two && !face.two) toast('2 PLAYERS');
+  face.two = two;
 }
-function trackFace(now) {
+function updateSlot(i, f) {
+  const s = F[i], b = f.bs, m = f.m, now = performance.now();
+  const pose = [Math.asin(Math.max(-1, Math.min(1, -m[2]))), Math.atan2(m[6], m[10]), Math.atan2(m[1], m[0])];
+  if (!s.base) { s.cal.push(pose); if (s.cal.length >= 8) s.base = [0, 1, 2].map(k => s.cal.reduce((a, p) => a + p[k], 0) / s.cal.length); }
+  const base = s.base || pose;
+  // the camera view is mirrored, so yaw and roll flip to feel like a mirror
+  s.t.jaw = c01(((b.jawOpen || 0) - 0.04) / 0.55);
+  s.t.yaw = ang(-(pose[0] - base[0]) * 1.3); s.t.pitch = ang((pose[1] - base[1]) * 1.3); s.t.roll = ang(-(pose[2] - base[2]) * 1.2);
+  s.t.brow = c01(((b.browInnerUp || 0) * 0.6 + ((b.browOuterUpLeft || 0) + (b.browOuterUpRight || 0)) * 0.2 - 0.12) / 0.45);
+  s.t.smile = c01((((b.mouthSmileLeft || 0) + (b.mouthSmileRight || 0)) / 2 - 0.12) / 0.5);
+  s.t.frown = c01((((b.mouthFrownLeft || 0) + (b.mouthFrownRight || 0)) / 2 - 0.04) / 0.3) * (1 - s.t.smile);
+  s.cx = f.cx; s.cy = f.cy; s.w = f.w;
+  // blink = both eyes (fires as they close); wink = one eye shut, the other open, held a moment
+  const bl = b.eyeBlinkLeft || 0, br = b.eyeBlinkRight || 0;
+  if (!s.closed && bl > 0.45 && br > 0.45 && now - s.lastBlink > 250) { s.closed = true; s.lastBlink = now; s.winkN = 0; if (s.found) doBlink(i); }
+  else if (s.closed && bl < 0.25 && br < 0.25) s.closed = false;
+  if (!s.closed) {
+    const w = bl > 0.5 && br < 0.3 ? -1 : br > 0.5 && bl < 0.3 ? 1 : 0;   // -1 = your left eye, +1 = your right
+    if (w && w === s.wink) { if (++s.winkN === 3 && s.winkArmed && s.found) { s.winkArmed = false; doWink(i, w); } }
+    else { s.wink = w; s.winkN = w ? 1 : 0; }
+    if (!w && bl < 0.3 && br < 0.3) s.winkArmed = true;
+  }
+  s.found = true; s.miss = 0;
+}
+function trackFace(now, dt) {
   if (PU.cam && face.ready && !face.busy && video.readyState >= 2 && video.currentTime !== face.lastT) {
     face.lastT = video.currentTime; face.busy = true;
     createImageBitmap(video).then(bm => face.worker.postMessage({ type: 'frame', bitmap: bm, ts: performance.now() }, [bm]))
       .catch(() => { face.busy = false; });
   }
-  const on = PU.cam && face.found, k = 0.3;
-  face.jaw += ((on ? face.tj : 0) - face.jaw) * k;
-  face.yaw += ((on ? face.ty : 0) - face.yaw) * k;
-  face.pitch += ((on ? face.tp : 0) - face.pitch) * k;
-  face.roll += ((on ? face.tr : 0) - face.roll) * k;
-  const live = !!(PU.cam && face.ready);
-  S.mouth.locked = S.yaw.locked = S.roll.locked = !live;
+  const two = !!(PU.cam && F[0].found && F[1].found);
+  face.main = PU.cam && !F[0].found && F[1].found ? 1 : 0;
+  const asp = innerWidth / innerHeight;
+  F.forEach((s, i) => {
+    const on = PU.cam && s.found;
+    EXPR.forEach(k => { s[k] += ((on ? s.t[k] : 0) - s[k]) * 0.3; });
+    s.spin += s.brow * dt * 1.6;                      // raised brows wind the eye round
+    s.morph = Math.min(1, s.morph + dt * 2.2);
+    // where this eye sits: centred when alone, over each person when there are two
+    let tx = 0, ty = 0, ts = 1, ta = i === face.main ? 1 : 0;
+    if (two) {
+      ts = Math.max(0.42, Math.min(0.72, s.w * 1.7)); ta = 1;
+      if (asp >= 1) { tx = (0.5 - s.cx) * Math.min(asp, 1.6) * 1.05; ty = (0.5 - s.cy) * 0.45; }
+      else { ty = Math.max(-0.26, Math.min(0.26, (0.5 - s.cx) * 1.1)); tx = (0.5 - s.cy) * 0.2; ts = Math.max(ts, 0.62) * 1.25; }  // portrait: stack them
+    }
+    const k = 0.08;
+    s.ex += (tx - s.ex) * k; s.ey += (ty - s.ey) * k; s.es += (ts - s.es) * k; s.alpha += (ta - s.alpha) * k;
+  });
+  const M = F[face.main], live = !!(PU.cam && face.ready);
+  ['mouth', 'yaw', 'roll', 'smile', 'brows'].forEach(id => S[id].locked = !live);
   if (live) {
-    S.mouth.v = face.jaw; S.mouth.raw = Math.round(face.jaw * 100) + '%';
-    S.yaw.v = 0.5 + face.yaw / 1.5; S.yaw.raw = Math.round(face.yaw * 57.3) + '°';
-    S.roll.v = 0.5 + face.roll / 1.5; S.roll.raw = Math.round(face.roll * 57.3) + '°';
-  } else { S.mouth.raw = S.yaw.raw = S.roll.raw = 'insert coin'; }
+    S.mouth.v = M.jaw; S.mouth.raw = Math.round(M.jaw * 100) + '%';
+    S.yaw.v = 0.5 + M.yaw / 1.5; S.yaw.raw = Math.round(M.yaw * 57.3) + '°';
+    S.roll.v = 0.5 + M.roll / 1.5; S.roll.raw = Math.round(M.roll * 57.3) + '°';
+    S.smile.v = M.smile; S.smile.raw = Math.round(M.smile * 100) + '%';
+    S.brows.v = M.brow; S.brows.raw = Math.round(M.brow * 100) + '%';
+  } else ['mouth', 'yaw', 'roll', 'smile', 'brows'].forEach(id => S[id].raw = 'insert coin');
 }
 
-/* ---------- blink: new palette + the rings morph into the next shape, the old one flies off and fades ---------- */
+/* ---------- blink & wink: per eye. Blink = new palette + next shape; wink = step the shape back/forward ---------- */
 const SHAPES = ['ROSE', 'POLYGON', 'STAR', 'GEAR', 'SPIRAL', 'ZIGZAG'];
-const blink = { pal: 0, a: 0, b: 0, morph: 1, flash: 0, kick: 0, n: 0 };
+const fx = { flash: 0, kick: 0, n: 0 };
 let toastTimer = 0;
-function doBlink() {
-  blink.n++;
-  blink.pal += 0.381966;                       // golden-ratio hop: every palette feels new
-  blink.a = blink.morph < 0.5 ? blink.a : blink.b;
-  blink.b = (blink.b + 1) % SHAPES.length;
-  blink.morph = 0; blink.flash = 1; blink.kick = 1;
-  const t = $('#toast'); t.textContent = `BLINK ${String(blink.n).padStart(2, '0')} · ${SHAPES[blink.b]}`;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg;
   t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 1400);
+}
+const who = i => face.two ? `P${i + 1} ` : '';
+function setShape(s, next) { s.a = s.morph < 0.5 ? s.a : s.b; s.b = (next + SHAPES.length) % SHAPES.length; s.morph = 0; }
+function doBlink(i = face.main) {
+  const s = F[i]; fx.n++;
+  s.pal += 0.381966;                            // golden-ratio hop: every palette feels new
+  setShape(s, s.b + 1);
+  fx.flash = 1; fx.kick = 1;
+  toast(`${who(i)}BLINK ${String(fx.n).padStart(2, '0')} · ${SHAPES[s.b]}`);
+}
+function doWink(i, dir) {
+  const s = F[i];
+  setShape(s, s.b + dir);
+  fx.kick = Math.max(fx.kick, 0.45); fx.flash = Math.max(fx.flash, 0.3);
+  toast(`${who(i)}WINK ${dir < 0 ? '◀' : '▶'} ${SHAPES[s.b]}`);
 }
 let lastTap = 0, tapStart = null;
 cv.addEventListener('pointerdown', e => { tapStart = [e.clientX, e.clientY, performance.now()]; });
@@ -668,7 +744,7 @@ cv.addEventListener('pointerup', e => {
 let camText = '';
 function camLabel() {
   const el = document.querySelector('[data-pu=cam] small'); if (!el || !PU.cam) return;
-  const t = face.loading ? 'LOADING FACE…' : face.failed ? 'CAM ONLY' : face.found ? 'FACE ✓' : 'FIND FACE';
+  const t = face.loading ? 'LOADING FACE…' : face.failed ? 'CAM ONLY' : face.two ? '2 FACES ✓' : (F[0].found || F[1].found) ? 'FACE ✓' : 'FIND FACE';
   if (t !== camText) { camText = t; el.textContent = t; }
 }
 
@@ -702,7 +778,7 @@ async function toggle(kind, btn) {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } });
       video.srcObject = stream; await video.play();
       $('#camView').hidden = false;
-      PU.cam = { stop: () => { $('#camView').hidden = true; setCamView(false); stream.getTracks().forEach(t => t.stop()); video.srcObject = null; face.found = false; face.base = null; face.cal = []; camText = ''; $('#hint').textContent = 'MOVE TO STIR · DOUBLE-TAP TO BLINK · PATCH TO REWIRE'; } };
+      PU.cam = { stop: () => { $('#camView').hidden = true; setCamView(false); stream.getTracks().forEach(t => t.stop()); video.srcObject = null; resetFaces(); face.hinted = false; camText = ''; $('#hint').textContent = 'MOVE TO STIR · DOUBLE-TAP TO BLINK · PATCH TO REWIRE'; } };
     }
     btn.classList.add('on'); btn.classList.remove('denied'); btn.querySelector('small').textContent = 'ACTIVE';
     if (kind === 'cam') { camText = ''; camLabel(); }
@@ -854,6 +930,8 @@ addEventListener('keydown', e => {
   else if (k === 'h') $('#hud').classList.toggle('idle');
   else if (k === 'v' && PU.cam) setCamView(!camShow);
   else if (k === 'b') doBlink();
+  else if (k === '[') doWink(face.main, -1);
+  else if (k === ']') doWink(face.main, 1);
   wake();
 });
 
@@ -908,13 +986,19 @@ function loop(now) {
   const mob = innerWidth <= 600, asp = innerWidth / innerHeight;
   const ct = patchOpen ? (mob ? [0, 0.5 - (1 - 0.64) / 2, 0.62] : [-(Math.min(460, innerWidth) / innerHeight) / 2, 0, 0.85]) : [0, 0, 1];
   ctr[0] += (ct[0] - ctr[0]) * 0.08; ctr[1] += (ct[1] - ctr[1]) * 0.08; ctr[2] += (ct[2] - ctr[2]) * 0.08;
-  trackFace(now);
+  trackFace(now, dt);
   if (PU.cam && frame % 10 === 0) camLabel();
-  blink.morph = Math.min(1, blink.morph + dt * 2.2);
-  blink.flash *= Math.exp(-dt * 5); blink.kick *= Math.exp(-dt * 2.5);
-  const pal = palette(cur.palette + blink.pal);
+  fx.flash *= Math.exp(-dt * 5); fx.kick *= Math.exp(-dt * 2.5);
+  // whole-piece mood: strongest expression of anyone on camera
+  const vis = F.filter(s => s.alpha > 0.05);
+  const mx = k => Math.max(0, ...vis.map(s => s[k] * s.alpha));
+  const avg = k => vis.length ? vis.reduce((a, s) => a + s[k] * s.alpha, 0) / vis.length : 0;
+  // colour grading is shared, so it follows the average mood; each eye still colours itself per person
+  const gWarm = avg('smile'), gGray = avg('frown'), gBrow = mx('brow'), gJaw = mx('jaw');
+  const twoAmt = Math.min(F[0].alpha, F[1].alpha);
+  const pal = palette(cur.palette + F[face.main].pal);
   const hue = cur.hue + time * 0.004;
-  const setPal = pr => { gl.uniform3fv(pr.u('uPA'), pal[0]); gl.uniform3fv(pr.u('uPB'), pal[1]); gl.uniform3fv(pr.u('uPC'), pal[2]); gl.uniform3fv(pr.u('uPD'), pal[3]); gl.uniform1f(pr.u('uHue'), hue); };
+  const setPal = (pr, p = pal, warm = gWarm, gray = gGray) => { gl.uniform3fv(pr.u('uPA'), p[0]); gl.uniform3fv(pr.u('uPB'), p[1]); gl.uniform3fv(pr.u('uPC'), p[2]); gl.uniform3fv(pr.u('uPD'), p[3]); gl.uniform1f(pr.u('uHue'), hue); gl.uniform1f(pr.u('uWarm'), warm); gl.uniform1f(pr.u('uGray'), gray); };
   const sym = Math.max(2, Math.round(cur.sym));
   const N = Math.round(Math.min(cur.density, matchMedia('(max-width: 600px)').matches ? 26000 : 60000) / (2 * sym)) * 2 * sym;
   const decay = cur.trails;
@@ -929,8 +1013,8 @@ function loop(now) {
   gl.uniform2f(progFeed.u('uRes'), W, H);
   gl.uniform1f(progFeed.u('uTime'), time); gl.uniform1f(progFeed.u('uDt'), dt);
   gl.uniform1f(progFeed.u('uFlow'), cur.flow * (1 + audioLevel)); gl.uniform1f(progFeed.u('uTurb'), cur.turb);
-  gl.uniform1f(progFeed.u('uDecay'), decay - blink.kick * 0.035); gl.uniform1f(progFeed.u('uZoom'), cur.zoom + audioLevel * 0.25 + face.jaw * 0.3 + blink.kick * 1.8);
-  gl.uniform1f(progFeed.u('uSpin'), cur.spin); gl.uniform1f(progFeed.u('uSeed'), SEED);
+  gl.uniform1f(progFeed.u('uDecay'), decay - fx.kick * 0.035); gl.uniform1f(progFeed.u('uZoom'), cur.zoom + audioLevel * 0.25 + gJaw * 0.3 + fx.kick * 1.8);
+  gl.uniform1f(progFeed.u('uSpin'), cur.spin + gBrow * 1.6); gl.uniform1f(progFeed.u('uSeed'), SEED);
   gl.uniform2f(progFeed.u('uPtr'), ptr.x, ptr.y); gl.uniform2f(progFeed.u('uPtrVel'), ptr.vx, ptr.vy); gl.uniform1f(progFeed.u('uPtrAmt'), ptr.amt);
   gl.uniform2f(progFeed.u('uGrav'), grav[0], grav[1]);
   gl.uniform1f(progFeed.u('uCamAmt'), camAmt); gl.uniform2f(progFeed.u('uCamScale'), camScale[0], camScale[1]);
@@ -950,12 +1034,21 @@ function loop(now) {
   gl.uniform2f(progPart.u('uGrav'), grav[0], grav[1]);
   const gain = 5.5 * (1 - decay) * Math.sqrt(12000 / N) * (floatOK ? 1 : 2.5) * Math.min(2, 2.2 / cur.fine);
   gl.uniform1f(progPart.u('uGain'), gain);
-  gl.uniform1f(progPart.u('uDilate'), 0.22 * face.jaw); gl.uniform1f(progPart.u('uYaw'), face.yaw);
-  gl.uniform1f(progPart.u('uShapeA'), blink.a); gl.uniform1f(progPart.u('uShapeB'), blink.b); gl.uniform1f(progPart.u('uMorph'), blink.morph);
-  gl.uniform1f(progPart.u('uPitch'), face.pitch); gl.uniform1f(progPart.u('uRoll'), face.roll);
-  gl.uniform2f(progPart.u('uCtr'), ctr[0], ctr[1]); gl.uniform1f(progPart.u('uScale'), ctr[2]);
-  setPal(progPart);
-  gl.drawArrays(gl.POINTS, 0, N);
+  // one eye per person (two when two faces are on camera)
+  const nEye = Math.round(N * (1 - 0.4 * twoAmt) / (2 * sym)) * 2 * sym;
+  F.forEach(s => {
+    if (s.alpha < 0.01) return;
+    gl.uniform1f(progPart.u('uAlpha'), s.alpha);
+    gl.uniform1f(progPart.u('uDilate'), 0.22 * s.jaw); gl.uniform1f(progPart.u('uYaw'), s.yaw);
+    gl.uniform1f(progPart.u('uPitch'), s.pitch); gl.uniform1f(progPart.u('uRoll'), s.roll + s.spin);
+    gl.uniform1f(progPart.u('uShapeA'), s.a); gl.uniform1f(progPart.u('uShapeB'), s.b); gl.uniform1f(progPart.u('uMorph'), s.morph);
+    gl.uniform1f(progPart.u('uSpark'), s.smile);
+    const sh = s.brow * 0.014;
+    gl.uniform2f(progPart.u('uShake'), (Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh);
+    gl.uniform2f(progPart.u('uCtr'), ctr[0] + s.ex * ctr[2], ctr[1] + s.ey * ctr[2]); gl.uniform1f(progPart.u('uScale'), ctr[2] * s.es);
+    setPal(progPart, palette(cur.palette + s.pal), s.smile, s.frown);
+    gl.drawArrays(gl.POINTS, 0, nEye);
+  });
   gl.disable(gl.BLEND);
 
   // --- display ---
@@ -963,8 +1056,9 @@ function loop(now) {
   gl.useProgram(progDisp.p);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, B.t); gl.uniform1i(progDisp.u('uTex'), 0);
   gl.uniform2f(progDisp.u('uRes'), W, H); gl.uniform1f(progDisp.u('uTime'), time);
-  gl.uniform1f(progDisp.u('uKal'), cur.kal); gl.uniform1f(progDisp.u('uSym'), sym);
-  gl.uniform2f(progDisp.u('uCtr'), ctr[0], ctr[1]); gl.uniform1f(progDisp.u('uFlash'), blink.flash);
+  gl.uniform1f(progDisp.u('uKal'), cur.kal * (1 - twoAmt)); gl.uniform1f(progDisp.u('uSym'), sym);
+  gl.uniform2f(progDisp.u('uCtr'), ctr[0], ctr[1]); gl.uniform1f(progDisp.u('uFlash'), fx.flash);
+  gl.uniform1f(progDisp.u('uGlitch'), gBrow);
   setPal(progDisp);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 
