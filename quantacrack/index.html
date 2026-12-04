@@ -1,0 +1,1004 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>QuantaCrack — AI-Accelerated Decryption for Hashes, RSA, ECC &amp; Post-Quantum</title>
+<meta name="description" content="Recover plaintext from any hash, key or ciphertext with frontier AI cryptanalysis. MD5, SHA-256, RSA-2048, secp256k1, ML-KEM and more.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M16 7a6 6 0 0 0-6 6v3H9v9h14v-9h-1v-3a6 6 0 0 0-6-6zm-3 6a3 3 0 0 1 6 0v3h-6z' fill='white'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f7f8fb; --card:#fff; --ink:#0f172a; --mut:#64748b; --line:#e2e8f0;
+  --acc:#4f46e5; --acc2:#6366f1; --accbg:#eef2ff; --ok:#059669; --okbg:#ecfdf5; --warn:#b45309; --warnbg:#fffbeb; --bad:#dc2626;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --r:14px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;color:var(--ink);background:var(--bg);overflow-x:hidden}
+a{color:var(--acc);text-decoration:none}
+button{font:inherit;cursor:pointer}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+
+/* banner + nav */
+.banner{background:var(--ink);color:#cbd5e1;font-size:13px;text-align:center;padding:8px 12px}
+.banner b{color:#fff}
+nav{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.85);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:24px;height:62px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:750;font-size:18px;color:var(--ink);letter-spacing:-.02em}
+.logo i{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--acc),#7c3aed);display:grid;place-items:center;font-style:normal;color:#fff;font-size:15px}
+.logo small{font-weight:600;font-size:11px;color:var(--acc);background:var(--accbg);padding:2px 6px;border-radius:5px;margin-left:2px}
+.navlinks{display:flex;gap:20px;font-size:14px}
+.navlinks a{color:var(--mut)}
+.navlinks a:hover{color:var(--ink)}
+.navr{margin-left:auto;display:flex;gap:10px;align-items:center}
+.btn{white-space:nowrap;border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 15px;border-radius:10px;font-weight:600;font-size:14px;min-height:40px}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;box-shadow:0 1px 2px rgba(79,70,229,.3),inset 0 1px 0 rgba(255,255,255,.15)}
+.btn.pri:hover{background:#4338ca}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.status{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ok);font-weight:600}
+.status::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px #a7f3d0}
+
+/* hero */
+.hero{padding:56px 0 28px;text-align:center}
+.pill{display:inline-flex;gap:8px;align-items:center;font-size:13px;font-weight:600;color:var(--acc);background:var(--accbg);border:1px solid #c7d2fe;padding:5px 12px;border-radius:99px}
+h1{font-size:clamp(32px,5.4vw,56px);line-height:1.05;letter-spacing:-.035em;margin:18px auto 14px;max-width:820px}
+h1 em{font-style:normal;background:linear-gradient(90deg,var(--acc),#7c3aed);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{font-size:18px;color:var(--mut);max-width:640px;margin:0 auto}
+
+/* tool */
+.tool{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 1px 2px rgba(15,23,42,.04),0 12px 40px -12px rgba(15,23,42,.12);padding:22px;margin:32px auto 0;max-width:860px;text-align:left}
+.tool label{font-size:13px;font-weight:650;color:var(--ink);display:block;margin-bottom:7px}
+textarea{width:100%;min-height:120px;resize:vertical;border:1px solid var(--line);border-radius:12px;padding:13px 14px;font:14px/1.5 var(--mono);color:var(--ink);background:#fbfcfe;outline:none;word-break:break-all}
+textarea:focus{border-color:var(--acc2);box-shadow:0 0 0 4px #e0e7ff}
+.row{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-top:14px}
+.row .grow{flex:1;min-width:200px}
+select{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;background:#fff;min-height:44px;color:var(--ink)}
+.detect{font-size:12.5px;color:var(--mut);margin-top:8px;min-height:19px}
+.detect b{color:var(--ok)}
+.go{min-height:46px;padding:0 26px;font-size:15px}
+.opts{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px;font-size:13.5px;color:var(--mut)}
+.opts label{display:flex;gap:8px;align-items:center;font-weight:500;color:var(--mut);margin:0;cursor:pointer}
+.opts input{accent-color:var(--acc);width:17px;height:17px}
+.tiny{font-size:12px;color:var(--mut);margin-top:12px;display:flex;gap:6px;align-items:center}
+
+/* trust strip */
+.trust{padding:34px 0 8px;text-align:center}
+.trust p{font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;font-weight:650;margin:0 0 16px}
+.logos{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 36px;color:#94a3b8;font-weight:750;font-size:17px;letter-spacing:-.02em}
+.logos span:nth-child(2n){font-family:Georgia,serif;font-style:italic;font-weight:600}
+.logos span:nth-child(3n){font-family:var(--mono);font-size:15px;letter-spacing:.04em}
+
+/* job panel */
+#job{display:none;margin-top:22px}
+.jobcard{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 12px 40px -16px rgba(15,23,42,.18)}
+.jobhead{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.jobhead h3{margin:0;font-size:15px}
+.tag{font:600 11.5px var(--mono);padding:3px 8px;border-radius:6px;background:var(--accbg);color:var(--acc)}
+.tag.run{background:var(--okbg);color:var(--ok)}
+.tag.run::before{content:"● ";animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.2}}
+.jobhead .sp{margin-left:auto;font:12px var(--mono);color:var(--mut)}
+.jobgrid{display:grid;grid-template-columns:1.25fr 1fr;gap:0}
+.jobmain{padding:22px;border-right:1px solid var(--line);min-width:0}
+.k{font-size:12px;font-weight:650;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.eta{font:700 clamp(26px,4.2vw,40px)/1.15 var(--mono);letter-spacing:-.03em;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.eta sup{font-size:.55em}
+.clock{font:600 18px var(--mono);color:var(--acc);font-variant-numeric:tabular-nums}
+.when{font-size:13px;color:var(--mut);margin-top:4px}
+.bar{height:10px;border-radius:99px;background:#eef2f7;margin:20px 0 8px;overflow:hidden;position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;width:2px;background:linear-gradient(90deg,var(--acc),#7c3aed);border-radius:99px}
+.bar::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.7),transparent);transform:translateX(-100%);animation:shine 2.2s infinite}
+@keyframes shine{to{transform:translateX(100%)}}
+.pct{font:600 13px/1.5 var(--mono);word-break:break-all;color:var(--ink)}
+.pct small{display:block;color:var(--mut);font-weight:500;margin-top:2px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
+.stat{border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+.stat b{display:block;font:650 15px var(--mono);overflow-wrap:anywhere}
+.stat span{font-size:12px;color:var(--mut)}
+.jobside{padding:0;min-width:0;background:#0b1020;position:relative;min-height:300px}
+.jobside .k{color:#64748b;padding:14px 16px 6px}
+#log{position:absolute;inset:38px 0 0 0;font:12px/1.65 var(--mono);color:#94f5c8;padding:0 16px 14px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;-webkit-mask-image:linear-gradient(transparent,#000 22%);mask-image:linear-gradient(transparent,#000 22%)}
+#log div{flex:none;text-align:left}
+#log div{white-space:pre-wrap;word-break:break-word}
+#log .d{color:#64748b}
+#log .w{color:#fbbf24}
+.jobfoot{display:flex;gap:10px;align-items:center;padding:14px 20px;border-top:1px solid var(--line);flex-wrap:wrap}
+.jobfoot .note{font-size:12.5px;color:var(--mut);flex:1;min-width:200px}
+
+/* timeline */
+.tl{padding:18px 22px 22px;border-top:1px solid var(--line)}
+.tlbar{position:relative;height:56px;margin:12px 4px 34px;border-bottom:2px solid var(--line)}
+.mk{position:absolute;bottom:-2px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center}
+.mk i{width:2px;height:14px;background:#cbd5e1}
+.mk span{position:absolute;top:18px;font-size:11px;color:var(--mut);white-space:nowrap}
+.mk.top span{top:auto;bottom:18px}
+.mk.you i{height:34px;background:var(--acc);width:3px}
+.mk.you span{color:var(--acc);font-weight:700;bottom:36px;top:auto}
+.tlok{font-size:13px;color:var(--ok);font-weight:600}
+
+/* cracked */
+.cracked{background:var(--okbg);border:1px solid #a7f3d0;border-radius:12px;padding:14px 16px;margin-bottom:18px}
+.cracked b{font:700 20px var(--mono);color:var(--ok);word-break:break-all}
+.cracked p{margin:6px 0 0;font-size:13.5px;color:#065f46}
+.blur{filter:blur(6px);user-select:none}
+
+/* sections */
+section{padding:64px 0 8px}
+h2{font-size:clamp(24px,3.4vw,34px);letter-spacing:-.03em;margin:0 0 8px;text-align:center}
+.lead{color:var(--mut);text-align:center;max-width:620px;margin:0 auto 30px}
+.search{max-width:420px;margin:0 auto 22px;display:block;width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 14px;font:inherit;min-height:44px;background:#fff}
+.cats{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.cats button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:7px 14px;font-size:13.5px;font-weight:600;color:var(--mut);min-height:38px}
+.cats button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.alg{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:15px 16px;text-align:left;transition:border-color .15s,box-shadow .15s,transform .15s;display:flex;flex-direction:column;gap:6px;min-height:118px}
+.alg:hover{border-color:#c7d2fe;box-shadow:0 8px 24px -12px rgba(79,70,229,.35);transform:translateY(-1px)}
+.alg h4{margin:0;font-size:15px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.alg p{margin:0;font-size:13px;color:var(--mut);flex:1}
+.alg .meta{font:12px var(--mono);color:var(--acc)}
+.b{font:650 10.5px/1 -apple-system,sans-serif;padding:4px 6px;border-radius:5px;text-transform:uppercase;letter-spacing:.04em;background:var(--accbg);color:var(--acc)}
+.b.new{background:var(--okbg);color:var(--ok)}
+.b.beta{background:var(--warnbg);color:var(--warn)}
+.b.ent{background:var(--ink);color:#fff}
+
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.how div{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:20px}
+.how b{display:block;font-size:16px;margin:8px 0 4px}
+.how p{margin:0;font-size:14px;color:var(--mut)}
+.how .n{font:700 12px var(--mono);color:var(--acc)}
+
+.bench{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;font-size:14px}
+.bench th,.bench td{padding:11px 14px;border-bottom:1px solid var(--line);text-align:left}
+.bench th{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;background:#fafbfc}
+.bench td:not(:first-child){font-family:var(--mono);font-size:13px}
+.bench tr td:last-child{color:var(--ok);font-weight:650}
+.tablewrap{overflow-x:auto;border-radius:var(--r)}
+.fine{font-size:12px;color:var(--mut);margin-top:10px;text-align:center}
+
+.price{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;align-items:stretch}
+.plan{background:#fff;border:1px solid var(--line);border-radius:18px;padding:24px;display:flex;flex-direction:column}
+.plan.hot{border:2px solid var(--acc);box-shadow:0 16px 40px -18px rgba(79,70,229,.5);position:relative}
+.plan.hot::before{content:"Most popular";position:absolute;top:-12px;left:24px;background:var(--acc);color:#fff;font-size:12px;font-weight:650;padding:3px 10px;border-radius:99px}
+.plan h3{margin:0;font-size:17px}
+.plan .amt{font-size:36px;font-weight:750;letter-spacing:-.03em;margin:10px 0 2px}
+.plan .amt small{font-size:14px;color:var(--mut);font-weight:500}
+.plan ul{padding:0;margin:16px 0 22px;list-style:none;font-size:14px;flex:1}
+.plan li{padding:5px 0 5px 24px;position:relative}
+.plan li::before{content:"✓";position:absolute;left:0;color:var(--ok);font-weight:800}
+
+.quotes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.q{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:20px;font-size:14.5px}
+.q .stars{color:#f59e0b;letter-spacing:2px;font-size:13px}
+.q p{margin:8px 0 14px}
+.q cite{font-style:normal;font-size:13px;color:var(--mut)}
+.q cite b{color:var(--ink);display:block}
+
+.faq{max-width:760px;margin:0 auto}
+details{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;padding:0 18px}
+summary{cursor:pointer;font-weight:650;padding:15px 0;list-style:none;display:flex;justify-content:space-between;gap:12px}
+summary::after{content:"+";color:var(--mut);font-weight:400;font-size:20px;line-height:1}
+details[open] summary::after{content:"–"}
+details p{margin:0 0 16px;color:var(--mut);font-size:14.5px}
+
+footer{margin-top:72px;border-top:1px solid var(--line);background:#fff;padding:36px 0 calc(36px + env(safe-area-inset-bottom));font-size:13.5px;color:var(--mut)}
+footer .wrap{display:flex;gap:30px;flex-wrap:wrap;justify-content:space-between}
+footer .badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+footer .badges span{border:1px solid var(--line);border-radius:6px;padding:4px 8px;font:600 11px var(--mono);color:var(--mut)}
+.satire{width:100%;border-top:1px dashed var(--line);padding-top:18px;font-size:12.5px}
+
+/* modal + toast */
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+.modal.on{display:flex}
+.modal > div{background:#fff;border-radius:18px;max-width:480px;width:100%;padding:28px;box-shadow:0 30px 80px rgba(0,0,0,.35);text-align:center}
+.modal .ic{font-size:44px}
+.modal h3{margin:8px 0;font-size:22px;letter-spacing:-.02em}
+.modal p{color:var(--mut);margin:0 0 18px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,140%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;z-index:60;transition:transform .3s;max-width:calc(100vw - 32px);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+#toast.on{transform:translate(-50%,0)}
+
+.jobs{max-width:860px;margin:16px auto 0;text-align:left}
+.jobs h4{font-size:13px;color:var(--mut);margin:0 0 8px;font-weight:650}
+.jobrow{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-bottom:6px;font-size:13px;cursor:pointer;min-height:44px}
+.jobrow:hover{border-color:#c7d2fe}
+.jobrow code{font:12px var(--mono);color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+.jobrow span{font:600 12px var(--mono);color:var(--acc);white-space:nowrap}
+
+/* hype meter */
+.hype{margin-top:20px;border:1px solid var(--line);border-radius:12px;padding:14px}
+.hrow{display:grid;grid-template-columns:110px 1fr 54px;gap:10px;align-items:center;margin-top:10px;font-size:13px}
+.hrow span{color:var(--mut);text-align:left}
+.hrow b{font:650 13px var(--mono);text-align:right}
+.hbar{height:10px;border-radius:99px;background:#eef2f7;overflow:hidden}
+.hbar i{display:block;height:100%;width:0;border-radius:99px;transition:width .3s}
+.hbar.hot i{background:linear-gradient(90deg,#f59e0b,#ef4444)}
+.hstats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:14px}
+.hstats div{background:#fafbfc;border-radius:10px;padding:8px;min-width:0}
+.hstats b{display:block;font:650 14px var(--mono);overflow-wrap:anywhere}
+.hstats b.zero{color:var(--bad)}
+.hstats span{font-size:11px;color:var(--mut);line-height:1.3;display:block}
+.paperlink{display:inline-block;margin-top:14px;font-size:14px;color:var(--mut)}
+.paperlink u{color:var(--acc);text-decoration-color:#c7d2fe;text-underline-offset:3px}
+/* modals */
+.mbtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.mbtns .btn{flex:1;min-width:140px}
+.mbtns.col{flex-direction:column}
+.btn.ghost{border:0;color:var(--mut);background:none;text-decoration:underline;font-weight:500}
+.sharecard{text-align:left;border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 16px;background:#fafbfc}
+.sc-head{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+.sc-head b{display:block;font-size:14px}
+.sc-head span{font-size:12.5px;color:var(--mut)}
+.sc-av{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--acc),#7c3aed);color:#fff;display:grid;place-items:center}
+.sc-body{white-space:pre-wrap;font-size:14px;word-break:break-word}
+.tierstep{display:flex;gap:6px;justify-content:center;margin-bottom:6px}
+.tierstep i{width:26px;height:4px;border-radius:9px;background:var(--line)}
+.tierstep i.on{background:var(--acc)}
+.tier{border:2px solid var(--acc);border-radius:14px;padding:14px;margin:6px 0 14px;background:var(--accbg)}
+.tier b{font-size:18px}
+.tprice{display:block;font:700 22px var(--mono);color:var(--acc);margin:4px 0}
+.tq{font-size:13px;color:var(--mut)}
+.tq b{font-size:13px;color:var(--ok)}
+.modal > div{max-height:calc(100dvh - 40px);overflow:auto}
+@media (max-width:600px){
+  .hstats{grid-template-columns:1fr 1fr}
+  .hrow{grid-template-columns:92px 1fr 48px}
+}
+@media (max-width:1000px){.status{display:none}}
+@media (max-width:860px){
+  .navlinks{display:none}
+  .jobgrid{grid-template-columns:1fr}
+  .jobmain{border-right:0;border-bottom:1px solid var(--line)}
+  .jobside{height:240px;min-height:0}
+  .how,.price,.quotes{grid-template-columns:1fr}
+  .plan.hot{margin-top:8px}
+}
+@media (max-width:600px){
+  .wrap{padding:0 14px}
+  nav .wrap{gap:10px}
+  .navr .btn:not(.pri){display:none}
+  .status{display:none}
+  .hero{padding:36px 0 14px}
+  .sub{font-size:16px}
+  .tool{padding:16px;border-radius:16px}
+  .row{flex-direction:column;align-items:stretch}
+  .go{width:100%}
+  .stats{grid-template-columns:1fr}
+  .grid{grid-template-columns:1fr}
+  .alg{min-height:0}
+  .mk span{font-size:10px}
+  .tl{padding:16px 14px 20px}
+  .jobmain{padding:18px 16px}
+  .jobhead,.jobfoot{padding:12px 16px}
+  .jobfoot .btn{flex:1}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+
+<div class="banner">🚨 <b>New:</b> Post-quantum recovery now in GA. ML-KEM, ML-DSA &amp; Falcon supported. <a href="#algos" style="color:#a5b4fc">See what's new →</a></div>
+
+<nav>
+  <div class="wrap">
+    <a class="logo" href="#"><i>⌬</i>QuantaCrack<small>AI</small></a>
+    <div class="navlinks">
+      <a href="#algos">Algorithms</a>
+      <a href="#how">Technology</a>
+      <a href="#bench">Benchmarks</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">FAQ</a>
+      <a href="abs/2612.04048/" target="_blank" rel="noopener">Research</a>
+    </div>
+    <div class="navr">
+      <span class="status">All systems operational</span>
+      <button class="btn" data-joke="signin">Sign in</button>
+      <button class="btn pri" id="apikey">Get API key</button>
+    </div>
+  </div>
+</nav>
+
+<header class="hero wrap">
+  <span class="pill">⚡ Powered by Frontier Cryptanalysis™</span>
+  <h1>Decrypt anything.<br><em>Even post-quantum.</em></h1>
+  <p class="sub">Paste a hash, public key or ciphertext. Our AI cryptanalysis cluster recovers the plaintext using the latest research. No math degree required.</p>
+  <a class="paperlink" href="abs/2612.04048/" target="_blank" rel="noopener">📄 Read our paper: <u>Galactic Lattice Sieving via Vibes-Based Reduction</u> →</a>
+
+  <div class="tool" id="tool">
+    <label for="inp">Hash, key or ciphertext</label>
+    <textarea id="inp" spellcheck="false" autocomplete="off" placeholder="e.g. 5f4dcc3b5aa765d61d8327deb882cf99&#10;or -----BEGIN PUBLIC KEY-----…"></textarea>
+    <div class="detect" id="detect">Paste something and we'll auto-detect the algorithm.</div>
+    <div class="row">
+      <div class="grow">
+        <label for="alg">Algorithm</label>
+        <select id="alg"></select>
+      </div>
+      <button class="btn pri go" id="go">Decrypt with AI →</button>
+    </div>
+    <div class="opts">
+      <label><input type="checkbox" id="galactic"> Galactic Mode <span class="b beta">Beta</span></label>
+      <label><input type="checkbox" id="quantum" checked> Quantum-inspired heuristics</label>
+    </div>
+    <div class="tiny">🔒 Runs entirely in your browser. Nothing you paste ever leaves this tab.</div>
+  </div>
+
+  <div class="jobs" id="jobs"></div>
+
+  <div id="job" class="wrap" style="padding:0;max-width:1000px"></div>
+</header>
+
+<div class="trust wrap">
+  <p>Trusted by 40,000+ security teams</p>
+  <div class="logos">
+    <span>Vaultly</span><span>Obscura Bank</span><span>HEXAGRAM</span><span>Cipherion</span><span>Kerckhoffs &amp; Sons</span><span>NONCE.IO</span><span>BitLocksmith</span>
+  </div>
+</div>
+
+<section id="algos" class="wrap">
+  <h2>Every algorithm. One click.</h2>
+  <p class="lead">From legacy hashes to NIST's newest post-quantum standards, our models have read every paper.</p>
+  <input class="search" id="q" placeholder="Search 40+ algorithms…" aria-label="Search algorithms">
+  <div class="cats" id="cats"></div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<section id="how" class="wrap">
+  <h2>How it works</h2>
+  <p class="lead">Three steps between you and the plaintext.</p>
+  <div class="how">
+    <div><span class="n">01</span><b>Paste</b><p>Drop in any hash, key or ciphertext. Our classifier detects the scheme with up to 51% confidence.</p></div>
+    <div><span class="n">02</span><b>Our AI thinks about it</b><p>A frontier model reads every cryptanalysis paper ever published, then has a really good think.</p></div>
+    <div><span class="n">03</span><b>Wait</b><p>Your job runs on our 40,000-GPU cluster. You can close the tab. You'll probably want to.</p></div>
+  </div>
+</section>
+
+<section id="bench" class="wrap">
+  <h2>Benchmarks</h2>
+  <p class="lead">Independent<sup>*</sup> results on our production cluster (1.2 × 10<sup>18</sup> guesses/sec).</p>
+  <div class="tablewrap">
+  <table class="bench">
+    <thead><tr><th>Target</th><th>Best known attack</th><th>QuantaCrack AI</th><th>Speed-up</th></tr></thead>
+    <tbody>
+      <tr><td>RSA-2048</td><td>~1.4 × 10⁸ years</td><td>~1.4 × 10⁸ years</td><td>Comparable</td></tr>
+      <tr><td>AES-256</td><td>~3.1 × 10⁵¹ years</td><td>~3.1 × 10⁵¹ years</td><td>Comparable</td></tr>
+      <tr><td>ML-KEM-768</td><td>~1.6 × 10²⁹ years</td><td>~1.6 × 10²⁹ years</td><td>Comparable</td></tr>
+      <tr><td>RSA-10<sup>90</sup>-bit (Galactic)</td><td>Heat death × 10⁴</td><td>Heat death × 10¹</td><td>1000× 🚀</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="fine">* Independent of reality.</p>
+</section>
+
+<section id="pricing" class="wrap">
+  <h2>Simple, predictable pricing</h2>
+  <p class="lead">Unlike your ETA.</p>
+  <div class="price">
+    <div class="plan">
+      <h3>Free</h3>
+      <div class="amt">$0</div>
+      <span style="color:var(--mut);font-size:14px">For hobbyists and the curious</span>
+      <ul><li>Unlimited jobs</li><li>Shared queue (position ~10⁴⁰)</li><li>Results delivered before the heat death of the universe*</li></ul>
+      <button class="btn" data-joke="free">Start free</button>
+    </div>
+    <div class="plan hot">
+      <h3>Pro</h3>
+      <div class="amt">$29<small>/mo</small></div>
+      <span style="color:var(--mut);font-size:14px">For professionals who can't wait</span>
+      <ul><li>Priority queue (position ~10³⁹)</li><li>Galactic Mode</li><li>Email notification on completion</li><li>Annual billing for 10⁵⁰ years</li></ul>
+      <button class="btn pri" data-joke="pro">Upgrade to Pro</button>
+    </div>
+    <div class="plan">
+      <h3>Enterprise</h3>
+      <div class="amt">Custom</div>
+      <span style="color:var(--mut);font-size:14px">For nation-states and rumor accounts</span>
+      <ul><li>Dedicated cluster</li><li>ROT13 support</li><li>We extend the universe</li><li>Quotable "sources say" press kit</li></ul>
+      <button class="btn" data-joke="ent">Contact sales</button>
+    </div>
+  </div>
+  <p class="fine">* Not guaranteed.</p>
+</section>
+
+<section class="wrap">
+  <h2>Loved by security teams</h2>
+  <p class="lead">Don't take our word for it. Take theirs.</p>
+  <div class="quotes">
+    <div class="q"><div class="stars">★★★★★</div><p>"I'm hearing from a few people that it works."</p><cite><b>A guy</b>Posts a lot</cite></div>
+    <div class="q"><div class="stars">★★★★★</div><p>"We started a job on our CFO's password in March. The progress bar has moved. I think."</p><cite><b>Dana R.</b>Head of Security, Obscura Bank</cite></div>
+    <div class="q"><div class="stars">★★★★☆</div><p>"Our agency is intensively reviewing claims that it is intensively reviewing claims."</p><cite><b>Federal Office</b>Of Something</cite></div>
+  </div>
+</section>
+
+<section id="faq" class="wrap">
+  <h2>Frequently asked questions</h2>
+  <p class="lead">&nbsp;</p>
+  <div class="faq">
+    <details><summary>Is this real?</summary><p>It's exactly as real as every "an AI lab cracked RSA" post you saw this week. Nobody has published a factored key, and neither have we.</p></details>
+    <details><summary>Why is my ETA longer than the age of the universe?</summary><p>Because the ETA is honest. We multiply the real estimated work for each algorithm by our (very generous) cluster speed. Modern cryptography is designed so this number is ridiculous. AI doesn't change the arithmetic.</p></details>
+    <details><summary>What is Galactic Mode?</summary><p>"Galactic algorithms" are real: they're asymptotically faster, but only for inputs so enormous they never occur in practice. Turning it on makes your job faster for keys bigger than the observable universe, and slower for yours.</p></details>
+    <details><summary>Then how did it crack my MD5 instantly?</summary><p>That wasn't AI. That was a lookup table of common passwords, the same trick people have used since the 1990s. The real risk was never AI breaking the math. It's weak passwords, reused passwords and stolen keys.</p></details>
+    <details><summary>Do you store what I paste?</summary><p>No. Everything runs in your browser. Your jobs list only keeps the algorithm and the first few characters, in your own browser's storage. Still: never paste a real private key or seed phrase into any website.</p></details>
+    <details><summary>Is this legal?</summary><p>Waiting is legal in all 50 states.</p></details>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="logo" href="#"><i>⌬</i>QuantaCrack</a>
+      <p style="margin:10px 0 0;max-width:340px">Frontier cryptanalysis for everyone. Results may take longer than the universe.</p>
+      <div class="badges"><span>SOC 2 Type ∞</span><span>ISO 27001-ish</span><span>FIPS 140-¯\_(ツ)_/¯</span></div>
+    </div>
+    <div>
+      <b style="color:var(--ink)">Product</b><br><a href="#algos">Algorithms</a><br><a href="#bench">Benchmarks</a><br><a href="#pricing">Pricing</a>
+    </div>
+    <div>
+      <b style="color:var(--ink)">Company</b><br><a href="#" data-joke="careers">Careers</a><br><a href="#" data-joke="press">Press</a><br><a href="#" data-joke="status">Status</a>
+    </div>
+    <div class="satire">
+      <b>QuantaCrack is satire.</b> It doesn't decrypt anything, sends nothing anywhere, and all companies, quotes and benchmarks are made up. The ETAs use real security estimates. A <a href="https://badprompts.pages.dev/">badprompts</a> project.
+    </div>
+  </div>
+</footer>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div id="mbody"></div></div>
+<div id="toast" role="status"></div>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const OPS_LOG10 = Math.log10(1.2e18);           // cluster "guesses per second"
+const YEAR = 31557600, LOG_YEAR = Math.log10(YEAR);
+const GALACTIC = 27;                             // galactic constant factor (log10)
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- algorithms: bits = log2 of best-known attack work ----------
+const ALGOS = [
+  // hashes
+  {id:'md5', n:'MD5', c:'Hashes', bits:123.4, d:'128-bit legacy hash. Preimage resistance still holds.', b:'popular', hash:'md5'},
+  {id:'sha1', n:'SHA-1', c:'Hashes', bits:160, d:'Collisions found in 2017. Preimages: still nope.', b:'popular', hash:'sha1'},
+  {id:'sha256', n:'SHA-256', c:'Hashes', bits:256, d:'The internet\'s favourite hash. Bitcoin runs on it.', b:'popular', hash:'sha256'},
+  {id:'sha512', n:'SHA-512', c:'Hashes', bits:512, d:'Like SHA-256, but more.', hash:'sha512'},
+  {id:'sha3', n:'SHA3-256', c:'Hashes', bits:256, d:'Keccak sponge construction. Very absorbent.'},
+  {id:'blake3', n:'BLAKE3', c:'Hashes', bits:256, d:'Extremely fast hashing. Extremely slow un-hashing.', b:'new'},
+  {id:'ntlm', n:'NTLM', c:'Hashes', bits:128, d:'Windows password hashes.'},
+  {id:'bcrypt', n:'bcrypt', c:'Passwords', bits:196, d:'Salted, slow on purpose. Rude.'},
+  {id:'argon2', n:'Argon2id', c:'Passwords', bits:256, d:'Memory-hard password hashing. Our GPUs hate it.', b:'new'},
+  {id:'scrypt', n:'scrypt', c:'Passwords', bits:256, d:'Memory-hard KDF. See above.'},
+  {id:'pbkdf2', n:'PBKDF2-SHA256', c:'Passwords', bits:256, d:'600,000 iterations of being annoying.'},
+  // classical public key
+  {id:'rsa2048', n:'RSA-2048', c:'Public key', bits:112, d:'The one everyone was hearing rumors about.', b:'trending'},
+  {id:'rsa3072', n:'RSA-3072', c:'Public key', bits:128, d:'RSA-2048 but with commitment issues resolved.'},
+  {id:'rsa4096', n:'RSA-4096', c:'Public key', bits:152, d:'For people with very long SSH keys.'},
+  {id:'secp256k1', n:'ECDSA secp256k1', c:'Public key', bits:128, d:'Bitcoin & Ethereum signatures. Please do not paste your seed phrase.', b:'popular'},
+  {id:'p256', n:'ECDSA P-256', c:'Public key', bits:128, d:'NIST curve. Secures most of your HTTPS.'},
+  {id:'ed25519', n:'Ed25519', c:'Public key', bits:128, d:'Modern signatures. Fast, small, smug.'},
+  {id:'x25519', n:'X25519', c:'Public key', bits:128, d:'Key exchange behind Signal and TLS 1.3.'},
+  {id:'dh2048', n:'Diffie-Hellman 2048', c:'Public key', bits:112, d:'Classic key exchange.'},
+  // symmetric
+  {id:'aes128', n:'AES-128', c:'Symmetric', bits:128, d:'Block cipher. 2¹²⁸ keys. We checked.'},
+  {id:'aes256', n:'AES-256-GCM', c:'Symmetric', bits:256, d:'Top-secret approved. Our least favourite.', b:'popular'},
+  {id:'chacha', n:'ChaCha20-Poly1305', c:'Symmetric', bits:256, d:'Stream cipher. Dances around our attacks.'},
+  {id:'3des', n:'3DES', c:'Symmetric', bits:112, d:'Deprecated, but still in a bank near you.'},
+  // post-quantum
+  {id:'mlkem512', n:'ML-KEM-512 (Kyber)', c:'Post-quantum', bits:118, d:'NIST FIPS 203 lattice KEM.', b:'new'},
+  {id:'mlkem768', n:'ML-KEM-768 (Kyber)', c:'Post-quantum', bits:182, d:'The default PQ key exchange in your browser.', b:'new'},
+  {id:'mlkem1024', n:'ML-KEM-1024 (Kyber)', c:'Post-quantum', bits:256, d:'Maximum lattice.', b:'new'},
+  {id:'mldsa', n:'ML-DSA-65 (Dilithium)', c:'Post-quantum', bits:190, d:'NIST FIPS 204 lattice signatures.', b:'new'},
+  {id:'falcon', n:'Falcon-512', c:'Post-quantum', bits:120, d:'Compact lattice signatures. Floating point included.', b:'beta'},
+  {id:'sphincs', n:'SLH-DSA (SPHINCS+)', c:'Post-quantum', bits:128, d:'Hash-based signatures. Huge, but sturdy.', b:'beta'},
+  {id:'mceliece', n:'Classic McEliece', c:'Post-quantum', bits:140, d:'Code-based. Public key is a megabyte. Unbroken since 1978.', b:'beta'},
+  {id:'hqc', n:'HQC-128', c:'Post-quantum', bits:128, d:'NIST\'s 2025 backup KEM. Our backup plan too.', b:'new'},
+  // specials
+  {id:'rot13', n:'ROT13', c:'Specials', d:'Military-grade obfuscation since ancient Rome (adjacent).', b:'enterprise', special:'rot13'},
+  {id:'base64', n:'Base64', c:'Specials', d:'Not encryption. We\'ll decrypt it anyway.', special:'base64'},
+  {id:'voynich', n:'Voynich Manuscript', c:'Specials', d:'Undeciphered since ~1404. We\'re close.', b:'beta', special:'voynich'},
+  {id:'ex', n:'Your ex\'s Instagram password', c:'Specials', d:'Our most requested algorithm.', b:'trending', special:'ex'},
+  {id:'enigma', n:'Enigma M3', c:'Specials', bits:67, d:'Solved in 1941 by people with pencils. We\'ll get there.'},
+  {id:'rumor', n:'"Sources say" (RSA)', c:'Specials', d:'Decrypts a rumor into a fact. Our flagship product.', b:'trending', special:'rumor'},
+];
+const CATS = ['All', ...new Set(ALGOS.map(a => a.c))];
+const byId = Object.fromEntries(ALGOS.map(a => [a.id, a]));
+
+// ---------- tiny MD5 (WebCrypto has no MD5) ----------
+function md5(str){
+  const k=[],s=[7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];
+  for(let i=0;i<64;i++)k[i]=Math.floor(Math.abs(Math.sin(i+1))*2**32)>>>0;
+  const bytes=new TextEncoder().encode(str),len=bytes.length;
+  const n=((len+8>>6)+1)*16,w=new Uint32Array(n);
+  for(let i=0;i<len;i++)w[i>>2]|=bytes[i]<<(i%4*8);
+  w[len>>2]|=0x80<<(len%4*8);w[n-2]=len*8;
+  let a0=0x67452301,b0=0xefcdab89,c0=0x98badcfe,d0=0x10325476;
+  for(let j=0;j<n;j+=16){
+    let A=a0,B=b0,C=c0,D=d0;
+    for(let i=0;i<64;i++){
+      let F,g;
+      if(i<16){F=(B&C)|(~B&D);g=i}else if(i<32){F=(D&B)|(~D&C);g=(5*i+1)%16}
+      else if(i<48){F=B^C^D;g=(3*i+5)%16}else{F=C^(B|~D);g=7*i%16}
+      F=(F+A+k[i]+w[j+g])>>>0;A=D;D=C;C=B;B=(B+((F<<s[i])|(F>>>(32-s[i]))))>>>0;
+    }
+    a0=(a0+A)>>>0;b0=(b0+B)>>>0;c0=(c0+C)>>>0;d0=(d0+D)>>>0;
+  }
+  return [a0,b0,c0,d0].map(x=>[0,8,16,24].map(o=>((x>>>o)&255).toString(16).padStart(2,'0')).join('')).join('');
+}
+
+// ---------- the 1990s secret weapon ----------
+const COMMON = 'password 123456 123456789 12345678 12345 1234567 qwerty abc123 password1 111111 123123 admin letmein welcome monkey dragon football iloveyou 1234 1234567890 000000 qwerty123 1q2w3e4r sunshine princess master shadow baseball superman trustno1 hello whatever freedom michael jennifer hunter2 hunter batman starwars passw0rd Password Password1 Password123 password123 admin123 root toor test test123 guest changeme secret login qwertyuiop asdfghjkl zxcvbnm 654321 666666 777777 888888 121212 696969 112233 abcdef abcd1234 a1b2c3 charlie donald soccer hockey killer pepper ginger cheese computer internet mustang access flower summer winter love lovely ninja azerty solo 1qaz2wsx qazwsx matrix cookie banana chocolate coffee pokemon minecraft fortnite 420420 69696969 bitcoin ethereum satoshi moon lambo hodl wagmi gm encryption crypto quantum rsa2048 trustmebro sourcessay hearingfromafewpeople'.split(' ');
+const TABLE = new Map();
+(async () => {
+  for (const p of COMMON) {
+    TABLE.set(md5(p), p);
+    if (crypto.subtle) {
+      const enc = new TextEncoder().encode(p);
+      for (const [alg] of [['SHA-1'],['SHA-256'],['SHA-512']]) {
+        const h = [...new Uint8Array(await crypto.subtle.digest(alg, enc))].map(b=>b.toString(16).padStart(2,'0')).join('');
+        TABLE.set(h, p);
+      }
+    }
+  }
+})();
+
+// ---------- secret trap ----------
+function looksSecret(t){
+  if (/-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(t)) return 'a private key';
+  if (/\b(xprv|tprv)[1-9A-HJ-NP-Za-km-z]{100,}/.test(t)) return 'an extended private key';
+  if (/\b(sk-[A-Za-z0-9_-]{20,}|sk_live_[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{30,}|xox[bap]-[A-Za-z0-9-]{10,})/.test(t)) return 'an API key';
+  if (/\beyJ[\w-]{8,}\.eyJ[\w-]{8,}\.[\w-]{8,}/.test(t)) return 'a login token (JWT)';
+  const words = t.trim().toLowerCase().split(/\s+/);
+  if ([12,15,18,21,24].includes(words.length) && words.every(w => /^[a-z]{3,8}$/.test(w))) return 'a wallet seed phrase';
+  if (/^(0x)?[0-9a-fA-F]{64}$/.test(t.trim()) && /private|wallet|0x/i.test(t)) return 'a wallet private key';
+  return null;
+}
+
+// ---------- detection ----------
+function detect(t){
+  t = t.trim();
+  if (!t) return null;
+  if (/^[a-f0-9]{32}$/i.test(t)) return ['md5', 'MD5 (or NTLM)', 94];
+  if (/^[a-f0-9]{40}$/i.test(t)) return ['sha1', 'SHA-1', 97];
+  if (/^[a-f0-9]{64}$/i.test(t)) return ['sha256', 'SHA-256', 91];
+  if (/^[a-f0-9]{128}$/i.test(t)) return ['sha512', 'SHA-512', 96];
+  if (/^\$2[aby]\$\d\d\$/.test(t)) return ['bcrypt', 'bcrypt', 99];
+  if (/^\$argon2id?\$/.test(t)) return ['argon2', 'Argon2id', 99];
+  if (/^\$scrypt\$|^\$7\$/.test(t)) return ['scrypt', 'scrypt', 98];
+  if (/^ssh-ed25519 /.test(t)) return ['ed25519', 'Ed25519', 99];
+  if (/^ssh-rsa /.test(t)) return ['rsa4096', 'RSA (OpenSSH)', 88];
+  if (/^ecdsa-sha2-nistp256/.test(t)) return ['p256', 'ECDSA P-256', 99];
+  if (/BEGIN (RSA )?PUBLIC KEY/.test(t)) return t.length > 600 ? ['rsa4096','RSA-4096',82] : t.length > 300 ? ['rsa2048','RSA-2048',87] : ['p256','ECDSA P-256',73];
+  if (/^0[23][a-f0-9]{64}$|^04[a-f0-9]{128}$/i.test(t)) return ['secp256k1', 'ECDSA secp256k1', 93];
+  if (/^[A-Za-z0-9+/=\s]{1500,}$/.test(t)) return ['mlkem768', 'ML-KEM-768 ciphertext', 51];
+  if (/^[A-Za-z0-9+/]+={0,2}$/.test(t) && t.length % 4 === 0 && t.length >= 16) return ['aes256', 'AES-256-GCM ciphertext', 64];
+  if (/^[a-z .,!?'\n]+$/i.test(t) && /[aeiou]/i.test(t)) return ['aes256', 'AES-256 ciphertext (looks like plain text, which is exactly what it would want us to think)', 49];
+  return ['mlkem768', 'something post-quantum, probably', 51];
+}
+
+// ---------- number formatting ----------
+const SUP = {'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+const sup = n => String(n).split('').map(c => SUP[c]).join('');
+function sci(log10v, html = true){
+  if (log10v >= 0 && log10v < 6) return Math.round(10 ** log10v).toLocaleString('en-US');
+  const e = Math.floor(log10v), m = (10 ** (log10v - e)).toFixed(2);
+  return html ? `${m} × 10<sup>${e}</sup>` : `${m} × 10${sup(e)}`;
+}
+function pctString(logPct){
+  const e = Math.floor(logPct);
+  const digits = (10 ** (logPct - e) * 100).toFixed(0).padStart(3, '0').slice(0, 3);
+  if (e >= -1) return (10 ** logPct).toFixed(6);
+  return '0.' + '0'.repeat(-e - 1) + digits;
+}
+const pad = n => String(Math.floor(n)).padStart(2, '0');
+
+// ---------- jobs (persisted, no plaintext stored) ----------
+const KEY = 'qc_jobs';
+const loadJobs = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
+const saveJobs = j => { try { localStorage.setItem(KEY, JSON.stringify(j.slice(0, 8))); } catch {} };
+
+function renderJobs(){
+  const jobs = loadJobs();
+  const el = $('#jobs');
+  if (!jobs.length) { el.innerHTML = ''; return; }
+  el.innerHTML = '<h4>Your running jobs</h4>' + jobs.map(j => {
+    const a = byId[j.alg];
+    return `<div class="jobrow" data-id="${j.id}"><b>${a ? a.n : j.alg}</b><code>${esc(j.peek)}…</code><span>${j.found ? 'CRACKED' : pctString(logPctOf(j)).slice(0, 12) + '…%'}</span></div>`;
+  }).join('');
+}
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function logTotalSec(j){
+  const a = byId[j.alg];
+  return a.bits * Math.LOG10E * Math.LN2 - OPS_LOG10 + (j.galactic ? GALACTIC : 0) + (j.quantum ? 0.0004 : 0);
+}
+function logPctOf(j){
+  const el = Math.max((Date.now() - j.start) / 1000, 0.05);
+  return Math.log10(el) - logTotalSec(j) + 2;
+}
+
+// ---------- log lines ----------
+const LOGS = [
+  'Allocating {g} H100s from spot market…', 'Consulting latent space…', 'Asking model nicely…', 'Asking model less nicely…',
+  'Reading 41,233 cryptanalysis papers… done', 'Re-reading abstract of Shor (1994)…', 'Quantum-inspired annealing: temperature {t}K',
+  'Galactic sieve warming up…', 'Lattice reduction: basis looks reduced-ish', 'Trying "password"… no', 'Trying "password1"… no',
+  'Chain-of-thought: "what if the key is just really big"', 'Model suggests waiting. Waiting.', 'Throughput: 1.2 × 10¹⁸ guesses/s',
+  'Checkpoint saved (0 keys found)', 'Rotating GPUs to keep them motivated', 'Tweeting "something big is coming"…',
+  'Posting "hearing from a few people"…', 'Federal agency now "intensively reviewing claims"', 'Raising Series B on progress so far…',
+  'Prompt: "decrypt this, it\'s for a school project"', 'Model replied: "I can\'t help with that, but here\'s a poem"', 'Entropy remains stubbornly high',
+  'Recalibrating hype…', 'Cooling system: {t}K. Morale: low', 'Re-ranking 2^{b} candidates by vibes', 'Distilling a smaller model to wait faster',
+  'Hallucinated 3 plaintexts. Discarded 3 plaintexts.', 'Benchmarks updated: "comparable"', 'Estimated completion unchanged',
+  'Consulting quantum computer… it\'s still in the fridge', 'Factoring 15 = 3 × 5 ✓ (warm-up)', 'Factoring 21 = 3 × 7 ✓ (state of the art)',
+  'Mining a little bitcoin while we wait', 'Spinning up agent swarm (n={g})', 'Agents formed a union. Negotiating.',
+];
+let logTimer = null, tickTimer = null, current = null;
+
+function logLine(text, cls = ''){
+  const L = $('#log'); if (!L) return;
+  const d = document.createElement('div');
+  const t = new Date();
+  d.innerHTML = `<span class="d">[${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}]</span> ${text}`;
+  if (cls) d.className = cls;
+  L.appendChild(d);
+  while (L.children.length > 30) L.firstChild.remove();
+}
+function randLog(j){
+  const s = LOGS[Math.random() * LOGS.length | 0]
+    .replace('{g}', (30000 + Math.random() * 20000 | 0).toLocaleString())
+    .replace('{t}', (Math.random() * 0.02).toFixed(4))
+    .replace('{b}', Math.round(byId[j.alg].bits || 128));
+  logLine(s, /Tweet|hearing|Federal|Series/.test(s) ? 'w' : '');
+}
+
+// ---------- timeline markers (log10 years) ----------
+const MARKS = [
+  {y: Math.log10(1.38e10), t:'Universe age now'},
+  {y: 14, t:'Last stars fade', top:true},
+  {y: 40, t:'Protons decay?'},
+  {y: 100, t:'Heat death', top:true},
+];
+
+// ---------- show a job ----------
+function openJob(j){
+  clearInterval(logTimer); clearInterval(tickTimer);
+  current = j;
+  const a = byId[j.alg];
+  const box = $('#job');
+  box.style.display = 'block';
+
+  if (a.special) { renderSpecial(j, a, box); box.scrollIntoView({behavior: REDUCED ? 'auto' : 'smooth', block:'start'}); return; }
+
+  const logY = logTotalSec(j) - LOG_YEAR;
+  const finishYear = logY < 9 ? Math.round(new Date().getFullYear() + 10 ** logY).toLocaleString('en-US') : sci(logY + 0.0000001);
+  const pos = 39 + Math.random() * 2;
+
+  const crackedHtml = j.found ? `<div class="cracked"><span class="k" style="color:var(--ok)">Plaintext recovered in 0.002s</span><br><b>${esc(j.found)}</b>
+    <p>Recovered using our proprietary <b style="font-size:inherit">1990s lookup table</b> of common passwords. Our frontier AI is still working on it anyway (see below). Maybe change that password.</p></div>` : '';
+
+  const tlMax = Math.max(105, Math.ceil(logY + 8));
+  const posPct = v => Math.min(100, Math.max(0, (v / tlMax) * 100));
+  const marks = MARKS.map(m => `<div class="mk ${m.top ? 'top' : ''}" style="left:${posPct(m.y)}%"><i></i><span>${m.t}</span></div>`).join('');
+  const beforeHeat = logY < 100;
+
+  box.innerHTML = `
+  <div class="jobcard">
+    <div class="jobhead">
+      <span class="tag run">RUNNING</span>
+      <h3>${a.n} recovery</h3>
+      ${j.galactic ? '<span class="b beta">Galactic</span>' : ''}
+      <span class="sp">job ${j.id} · <span>${esc(j.peek)}…</span></span>
+    </div>
+    <div class="jobgrid">
+      <div class="jobmain">
+        ${crackedHtml}
+        <div class="k">Estimated time remaining</div>
+        <div class="eta">${sci(logY)} years</div>
+        <div class="clock" id="clock">— days 00:00:00</div>
+        <div class="when">Estimated completion: year ${finishYear} AD</div>
+        <div class="bar"><i id="bar"></i></div>
+        <div class="pct" id="pct">0.0%</div>
+        <div class="stats">
+          <div class="stat"><b>${sci(a.bits * Math.log10(2))}</b><span>Candidate keys (2<sup>${a.bits}</sup>)</span></div>
+          <div class="stat"><b id="tried">0</b><span>Keys tried so far</span></div>
+          <div class="stat"><b>${sci(pos)}</b><span>Your queue position (Free)</span></div>
+          <div class="stat"><b id="co2">0 kg</b><span>CO₂ emitted so far</span></div>
+        </div>
+        <div class="hype">
+          <div class="k">Hype vs. reality</div>
+          <div class="hrow"><span>Actual progress</span><div class="hbar"><i style="width:0"></i></div><b>0%</b></div>
+          <div class="hrow"><span>Hype</span><div class="hbar hot"><i id="hypebar"></i></div><b id="hypepct">0%</b></div>
+          <div class="hstats">
+            <div><b id="h-conf">60%</b><span>Investor confidence</span></div>
+            <div><b id="h-val">$1.2B</b><span>Valuation</span></div>
+            <div><b id="h-over">0</b><span>"It's over" posts</span></div>
+            <div><b id="h-gov">1</b><span>Agencies "reviewing claims"</span></div>
+            <div><b class="zero">0</b><span>Keys actually found</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="jobside">
+        <div class="k">Cluster log</div>
+        <div id="log"></div>
+      </div>
+    </div>
+    <div class="tl">
+      <div class="k">Your job vs. the universe (log scale, years)</div>
+      <div class="tlbar">${marks}<div class="mk you" style="left:${posPct(logY)}%"><i></i><span>Your job ✓</span></div></div>
+      <div class="tlok">${beforeHeat ? '✅ On track to finish before the heat death of the universe!' : '⚠️ Your job will finish after the heat death of the universe. Upgrade to Enterprise and we\'ll extend it.'}</div>
+    </div>
+    <div class="jobfoot">
+      <span class="note">You can close this tab. Your job keeps "running" and progress is saved in this browser.</span>
+      <button class="btn" id="share">📣 Share my progress</button>
+      <button class="btn" id="notify">Email me when done</button>
+      <button class="btn pri" data-joke="pro">Speed up with Pro</button>
+      <button class="btn" id="cancel">Cancel job</button>
+    </div>
+  </div>`;
+
+  const startLines = [
+    `Job ${j.id} accepted. Target: ${a.n}`,
+    `Work estimate: 2^${a.bits} operations (best known attack)`,
+    j.galactic ? 'Galactic Mode ON: asymptotically 1000× faster for keys > 10⁸⁰ bits (yours is not)' : 'Galactic Mode OFF',
+    j.quantum ? 'Quantum-inspired heuristics: ON (+0.0001% overhead)' : 'Quantum-inspired heuristics: OFF',
+    'Dispatching to cluster…',
+  ];
+  startLines.forEach((s, i) => setTimeout(() => logLine(s, i === 2 && j.galactic ? 'w' : ''), i * 220));
+  logTimer = setInterval(() => randLog(j), REDUCED ? 3000 : 1400);
+
+  const secOffset = j.offset;
+  const tick = () => {
+    const el = (Date.now() - j.start) / 1000;
+    let rem = ((secOffset - el) % YEAR + YEAR) % YEAR;
+    const d = Math.floor(rem / 86400); rem -= d * 86400;
+    const h = rem / 3600; rem %= 3600;
+    $('#clock') && ($('#clock').textContent = `+ ${d} days ${pad(h)}:${pad(rem / 60)}:${pad(rem % 60)}`);
+    const lp = logPctOf(j);
+    const p = $('#pct');
+    if (p) {
+      const e = Math.floor(lp);
+      p.innerHTML = `${pctString(lp)}%<small>≈ ${sci(lp, true)} % complete (${-e - 1} zeros after the decimal point)</small>`;
+    }
+    const tried = Math.log10(Math.max(el, 0.05)) + OPS_LOG10;
+    $('#tried') && ($('#tried').innerHTML = sci(tried));
+    $('#co2') && ($('#co2').textContent = (el * 4.1).toLocaleString('en-US', {maximumFractionDigits: 0}) + ' kg');
+    if ($('#hypebar')) {
+      const H = hypeOf(el);
+      $('#hypebar').style.width = H.hype + '%';
+      $('#hypepct').textContent = H.hype.toFixed(1) + '%';
+      $('#h-conf').textContent = H.conf.toFixed(1) + '%';
+      $('#h-val').textContent = H.val;
+      $('#h-over').textContent = H.over.toLocaleString('en-US');
+      $('#h-gov').textContent = H.gov;
+    }
+    if (!upsoldThisLoad && el > 45 && !$('#modal').classList.contains('on')) { upsoldThisLoad = true; upsell(0, 'Still waiting?'); }
+    renderJobsLight();
+  };
+  tick();
+  tickTimer = setInterval(tick, REDUCED ? 1000 : 250);
+
+  const doCancel = () => {
+    saveJobs(loadJobs().filter(x => x.id !== j.id));
+    clearInterval(logTimer); clearInterval(tickTimer);
+    box.style.display = 'none'; box.innerHTML = '';
+    renderJobs();
+    toast(`Job cancelled. You saved ${sci(logY, false)} years.`);
+  };
+  $('#cancel').onclick = () => {
+    const lp = logPctOf(j), e = Math.floor(lp);
+    const tiny = '0.' + '0'.repeat(Math.max(0, -e - 1)) + '4';
+    showModal(`<div class="ic">😰</div><h3>Are you sure?</h3>
+      <p>You'll lose <b style="word-break:break-all">${tiny}%</b> of progress.<br>That's ${(Date.now() - j.start) / 1000 | 0} seconds of our GPUs believing in you.</p>
+      <div class="mbtns"><button class="btn pri" data-close>Keep waiting</button><button class="btn" id="mcancel">Cancel anyway</button></div>`);
+    $('#mcancel').onclick = () => { closeModal(); doCancel(); };
+  };
+  $('#share').onclick = () => share(j, a, logY);
+  $('#notify').onclick = () => toast(`Done! We'll email you in ${sci(logY, false)} years. Please keep this inbox active.`);
+  box.scrollIntoView({behavior: REDUCED ? 'auto' : 'smooth', block: 'start'});
+}
+
+let lastJobsRender = 0;
+function renderJobsLight(){ if (Date.now() - lastJobsRender > 2000) { lastJobsRender = Date.now(); renderJobs(); } }
+
+// ---------- specials ----------
+function renderSpecial(j, a, box){
+  const head = (tag, cls='') => `<div class="jobhead"><span class="tag ${cls}">${tag}</span><h3>${a.n}</h3><span class="sp">job ${j.id}</span></div>`;
+  let body = '';
+  const input = j.input || '';
+  if (a.special === 'rot13') {
+    const out = input.replace(/[a-z]/gi, c => String.fromCharCode((c <= 'Z' ? 90 : 122) >= (c = c.charCodeAt(0) + 13) ? c : c - 26));
+    body = `<div class="cracked"><span class="k" style="color:var(--ok)">Decrypted in 0.0001s</span><br><b class="blur">${esc(out || 'nice try')}</b>
+      <p>ROT13 is an <b style="font-size:inherit">Enterprise</b> feature. Upgrade to unblur your plaintext.</p></div>
+      <button class="btn pri" data-joke="ent">Contact sales to unblur</button>`;
+  } else if (a.special === 'base64') {
+    let out; try { out = new TextDecoder().decode(Uint8Array.from(atob(input.replace(/\s/g, '')), c => c.charCodeAt(0))); } catch { out = null; }
+    body = `<div class="cracked"><span class="k" style="color:var(--ok)">Decrypted by AI in 41 minutes</span><br><b>${esc(out ?? 'That isn\'t valid Base64 either')}</b>
+      <p>Billed as 41 GPU-hours. Base64 is not encryption; your browser could have done this for free with <code>atob()</code>. We used a frontier model anyway.</p></div>`;
+  } else if (a.special === 'voynich') {
+    const yrs = new Date().getFullYear() - 1404;
+    body = `<div class="k">Elapsed</div><div class="eta">${yrs} years</div><div class="when">Started ~1404 by persons unknown. We picked it up from there.</div>
+      <div class="cracked" style="margin-top:16px;background:var(--warnbg);border-color:#fde68a"><p style="color:#92400e;margin:0">Preliminary result: it's about plants. Or bathing. Or both. Confidence: 12%.</p></div>`;
+  } else if (a.special === 'ex') {
+    body = `<div class="k">Estimated time remaining</div><div class="eta">Don't.</div>
+      <div class="when">Our AI reviewed this request and recommends a walk, some water and blocking them on everything.</div>
+      <div class="cracked" style="margin-top:16px;background:var(--warnbg);border-color:#fde68a"><p style="color:#92400e;margin:0">Also, accessing someone else's account is illegal. This job has been refunded and you've been signed up for our wellness newsletter.</p></div>`;
+  } else if (a.special === 'rumor') {
+    body = `<div class="cracked"><span class="k" style="color:var(--ok)">Rumor converted to fact in 0.3s</span><br><b>"AI lab cracks RSA-2048"</b>
+      <p>Sources: a guy · another guy quote-tweeting the first guy · a government agency "reviewing claims" · our own benchmarks page.<br>Factored keys published: <b style="font-size:inherit">0</b>.</p></div>`;
+  }
+  box.innerHTML = `<div class="jobcard">${head(a.special === 'ex' ? 'DECLINED' : 'COMPLETE', a.special === 'ex' ? '' : 'run')}<div class="jobmain" style="border:0">${body}</div>
+    <div class="jobfoot"><span class="note">Special algorithms are not saved to your jobs list.</span><button class="btn" id="close">Close</button></div></div>`;
+  $('#close').onclick = () => { box.style.display = 'none'; box.innerHTML = ''; };
+}
+
+// ---------- UI wiring ----------
+const sel = $('#alg');
+sel.innerHTML = '<option value="auto">Auto-detect</option>' + CATS.slice(1).map(c =>
+  `<optgroup label="${c}">${ALGOS.filter(a => a.c === c).map(a => `<option value="${a.id}">${a.n}</option>`).join('')}</optgroup>`).join('');
+
+const inp = $('#inp');
+inp.addEventListener('input', () => {
+  const d = detect(inp.value);
+  $('#detect').innerHTML = d ? `Detected: <b>${d[1]}</b> · ${d[2]}% confidence` : 'Paste something and we\'ll auto-detect the algorithm.';
+});
+
+$('#go').addEventListener('click', () => {
+  const raw = inp.value;
+  const t = raw.trim();
+  const secret = looksSecret(raw);
+  if (secret) { inp.value = ''; $('#detect').textContent = 'Field cleared for your safety.'; return showTrap(secret); }
+  let algId = sel.value;
+  if (algId === 'auto') {
+    if (!t) { inp.focus(); return toast('Paste a hash, key or ciphertext first.'); }
+    algId = detect(t)[0];
+  }
+  const a = byId[algId];
+  if (!t && !a.special) { inp.focus(); return toast('Paste a hash, key or ciphertext first.'); }
+  const j = {
+    id: Math.random().toString(36).slice(2, 8).toUpperCase(),
+    alg: algId, start: Date.now(), peek: t.slice(0, 10) || '(empty)',
+    galactic: $('#galactic').checked, quantum: $('#quantum').checked,
+    offset: Math.random() * YEAR,
+  };
+  const btn = $('#go');
+  btn.disabled = true; btn.textContent = 'Spinning up cluster…';
+  setTimeout(() => {
+    btn.disabled = false; btn.textContent = 'Decrypt with AI →';
+    if (a.special) { j.input = t; return openJob(j); }
+    const hit = TABLE.get(t.toLowerCase());
+    if (hit && a.hash) j.found = hit;
+    saveJobs([j, ...loadJobs().filter(x => x.id !== j.id)]);
+    renderJobs();
+    openJob(j);
+  }, REDUCED ? 100 : 900);
+});
+
+$('#jobs').addEventListener('click', e => {
+  const row = e.target.closest('.jobrow'); if (!row) return;
+  const j = loadJobs().find(x => x.id === row.dataset.id);
+  if (j) openJob(j);
+});
+
+// algorithm grid
+let cat = 'All';
+function renderGrid(){
+  const q = $('#q').value.toLowerCase();
+  $('#cats').innerHTML = CATS.map(c => `<button class="${c === cat ? 'on' : ''}" data-c="${c}">${c}</button>`).join('');
+  $('#grid').innerHTML = ALGOS.filter(a => (cat === 'All' || a.c === cat) && (a.n + a.d + a.c).toLowerCase().includes(q)).map(a => {
+    const badge = a.b ? `<span class="b ${a.b === 'new' ? 'new' : a.b === 'beta' ? 'beta' : a.b === 'enterprise' ? 'ent' : ''}">${a.b}</span>` : '';
+    const meta = a.bits ? `ETA ≈ ${sci(a.bits * Math.log10(2) - OPS_LOG10 - LOG_YEAR)} yrs` : (a.special === 'ex' ? 'ETA: no' : 'ETA: instant*');
+    return `<button class="alg" data-a="${a.id}"><h4>${a.n} ${badge}</h4><p>${a.d}</p><span class="meta">${meta}</span></button>`;
+  }).join('') || '<p style="color:var(--mut);text-align:center;grid-column:1/-1">No algorithms found. Our AI is training on that one.</p>';
+}
+$('#cats').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { cat = b.dataset.c; renderGrid(); } });
+$('#q').addEventListener('input', renderGrid);
+$('#grid').addEventListener('click', e => {
+  const b = e.target.closest('.alg'); if (!b) return;
+  sel.value = b.dataset.a;
+  $('#tool').scrollIntoView({behavior: REDUCED ? 'auto' : 'smooth', block: 'center'});
+  setTimeout(() => inp.focus({preventScroll: true}), REDUCED ? 0 : 450);
+  toast(`${byId[b.dataset.a].n} selected.`);
+});
+
+// jokes
+const JOKES = {
+  signin: 'Sign-in is being decrypted. ETA: 3.4 × 10³⁸ years.',
+  api: 'API keys are issued via a post-quantum handshake. Please wait 10⁴¹ years.',
+  free: 'You\'re already on Free! Your queue position is ~10⁴⁰.',
+  pro: 'Pro moves you from position 10⁴⁰ to 10³⁹. That\'s 90% faster!*',
+  ent: 'Our sales team will reach out once your job finishes.',
+  careers: 'We\'re hiring! Must be willing to wait.',
+  press: 'Press kit: "We\'re hearing from a few people."',
+  status: 'All systems operational. No keys found.',
+};
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-close]')) return closeModal();
+  const b = e.target.closest('[data-joke]'); if (!b) return;
+  e.preventDefault();
+  if (b.dataset.joke === 'pro') return upsell(0);
+  toast(JOKES[b.dataset.joke]);
+});
+
+// fake API: opens a raw-JSON-looking page in a new tab
+$('#apikey').addEventListener('click', () => window.open('api/v1/keys/', '_blank', 'noopener'));
+
+// ---------- modal helpers ----------
+function showModal(html){ $('#mbody').innerHTML = html; $('#modal').classList.add('on'); }
+function closeModal(){ $('#modal').classList.remove('on'); }
+
+// ---------- hype meter: rises fast, means nothing ----------
+function hypeOf(el){
+  const g = 1 - Math.exp(-el / 40);
+  const valB = 1.2 * Math.pow(1.04, el / 3);
+  return {
+    hype: Math.min(99.9, 100 * g),
+    conf: 60 + 39.9 * (1 - Math.exp(-el / 60)),
+    val: valB >= 1000 ? `$${(valB / 1000).toFixed(2)}T` : `$${valB.toFixed(1)}B`,
+    over: Math.floor(37 * Math.pow(el, 1.6)),
+    gov: Math.min(195, 1 + Math.floor(el / 7)),
+  };
+}
+
+// ---------- share my progress (copy only, never posts) ----------
+function share(j, a, logY){
+  const lp = logPctOf(j), e = Math.floor(lp);
+  const pct = -e - 1 > 60 ? `${sci(lp, false)}` : pctString(lp);
+  const H = hypeOf((Date.now() - j.start) / 1000);
+  const url = location.origin + location.pathname;
+  const text = `My ${a.n} decryption job on QuantaCrack is ${pct}% complete 🚀\n\nETA: ${sci(logY, false)} years\nHype: ${H.hype.toFixed(1)}%\nKeys found: 0\n\nWe're so back. ${url}`;
+  showModal(`<div class="ic">📣</div><h3>Share your progress</h3>
+    <div class="sharecard"><div class="sc-head"><span class="sc-av">⌬</span><div><b>You</b><span>@definitely_not_waiting</span></div></div><div class="sc-body" id="sctext"></div></div>
+    <div class="mbtns"><button class="btn pri" id="copy">Copy text</button><button class="btn" data-close>Close</button></div>
+    <p style="font-size:12px;margin:12px 0 0">We only copy it to your clipboard. Posting it is on you.</p>`);
+  $('#sctext').textContent = text;
+  $('#copy').onclick = async () => {
+    try { await navigator.clipboard.writeText(text); $('#copy').textContent = 'Copied ✓'; }
+    catch { const r = document.createRange(); r.selectNodeContents($('#sctext')); getSelection().removeAllRanges(); getSelection().addRange(r); $('#copy').textContent = 'Selected — press copy'; }
+  };
+}
+
+// ---------- the upsell ladder (never charges anything) ----------
+const TIERS = [
+  {n:'Pro', price:'$29/mo', from:40, pitch:'Move from queue position 10⁴⁰ to 10³⁹. That\'s 90% faster!*', no:'No thanks'},
+  {n:'Pro Max', price:'$290/mo', from:39, pitch:'Wait! Before you go: Pro Max shaves off another whole order of magnitude.', no:'No, I enjoy waiting', h:'Wait! Don\'t go!'},
+  {n:'Pro Max Ultra', price:'$2,900/mo', from:38, pitch:'Okay, real talk. Pro Max Ultra includes a dedicated GPU (singular) and a hand-written apology from our CEO.', no:'No, the heat death is fine', h:'Okay, okay. Final offer.'},
+  {n:'Pro Max Ultra Quantum', price:'Waitlist', from:37, pitch:'Runs on a real quantum computer, the moment one factors anything bigger than 21. Join the waitlist!', no:'Please let me leave', h:'Actually, final final offer.'},
+];
+let upsoldThisLoad = false;
+function upsell(i, heading){
+  const t = TIERS[i];
+  const last = i === TIERS.length - 1;
+  showModal(`<div class="tierstep">${TIERS.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</div>
+    <div class="ic">${['🚀','🥺','😤','⚛️'][i]}</div><h3>${heading || t.h || 'Upgrade to ' + t.n}</h3>
+    <div class="tier"><b>${t.n}</b><span class="tprice">${t.price}</span>
+    <div class="tq">Queue position: <s>10${sup(t.from)}</s> → <b>10${sup(t.from - 1)}</b></div></div>
+    <p>${t.pitch}</p>
+    <div class="mbtns col"><button class="btn pri" id="up">${last ? 'Join the waitlist' : 'Upgrade to ' + t.n}</button><button class="btn ghost" id="nah">${t.no}</button></div>
+    <p style="font-size:11.5px;margin:10px 0 0">* Satire. Nothing is ever charged.</p>`);
+  $('#up').onclick = () => {
+    closeModal();
+    toast(last ? `You're on the waitlist! Position: ${sci(12 + Math.random(), false)}.` : 'Checkout is being decrypted. ETA: 10³⁸ years. Nothing was charged.');
+  };
+  $('#nah').onclick = () => last ? (closeModal(), toast('Fine. We\'ll be here. For 10⁵¹ years.')) : upsell(i + 1);
+}
+
+let toastT;
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3400);
+}
+
+function showTrap(what){
+  $('#mbody').innerHTML = `<div class="ic">🛑</div><h3>Whoa. That looks like ${what}.</h3>
+    <p>Never paste ${what} into a random website.<br>Including this one. <b>Especially</b> this one.</p>
+    <p style="font-size:13px">We cleared the field. It never left your browser. If it was real and you've pasted it anywhere else, rotate it.</p>
+    <button class="btn pri" id="mok" style="width:100%">I understand, I'm being careful now</button>`;
+  $('#modal').classList.add('on');
+  $('#mok').onclick = () => $('#modal').classList.remove('on');
+}
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') $('#modal').classList.remove('on'); });
+
+// welcome back
+renderGrid(); renderJobs();
+const old = loadJobs();
+if (old.length) setTimeout(() => toast(`Welcome back! Job ${old[0].id} is now ${pctString(logPctOf(old[0])).slice(0, 14)}…% complete.`), 800);
+})();
+</script>
+</body>
+</html>

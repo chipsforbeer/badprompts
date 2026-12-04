@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[2612.04048] Galactic Lattice Sieving via Vibes-Based Reduction: Toward Sub-Exponential* Recovery of RSA, Elliptic-Curve and Post-Quantum Keys</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 "Lucida Grande",Helvetica,Arial,sans-serif;color:#000;background:#fff;overflow-x:hidden}
+a{color:#0068ac;text-decoration:none}
+a:hover{text-decoration:underline}
+.ack{font-size:12px;text-align:right;padding:6px 16px;color:#333}
+.ack b{font-weight:700}
+.bar{background:#b31b1b;color:#fff;display:flex;align-items:center;gap:16px;padding:10px 16px;flex-wrap:wrap}
+.brand{font:700 30px/1 Georgia,"Times New Roman",serif;letter-spacing:-.5px;color:#fff}
+.brand span{color:#ffd2d2}
+.crumb{font-size:15px;color:#fff}
+.crumb a{color:#fff}
+.srch{margin-left:auto;display:flex;gap:6px;align-items:center}
+.srch input{border:0;border-radius:3px;padding:6px 8px;font:inherit;font-size:13px;width:190px}
+.srch select{font-size:13px;border-radius:3px;border:0;padding:5px}
+.srch button{background:#fff;color:#b31b1b;border:0;border-radius:3px;padding:6px 10px;font-weight:700;font-size:13px;cursor:pointer}
+.wrap{display:grid;grid-template-columns:1fr 260px;gap:28px;max-width:1200px;margin:0 auto;padding:18px 20px}
+.subhead{font-size:17px;font-weight:700;margin:0 0 2px}
+.dateline{font-size:13px;font-style:italic;color:#555;margin-bottom:10px}
+h1.title{font:700 25px/1.25 "Lucida Grande",Helvetica,Arial,sans-serif;margin:16px 0 10px}
+.descr{font-weight:400;color:#555;font-size:.8em;margin-right:.35em}
+.authors{font-size:16px;margin-bottom:14px}
+.abstract{font-size:15.5px;line-height:1.5;margin:22px 2em 22px 2em}
+.abstract .descr{font-size:15px;color:#000;font-weight:700}
+table.meta{font-size:14px;border-collapse:collapse;margin:12px 0}
+table.meta td{padding:3px 8px 3px 0;vertical-align:top}
+table.meta td:first-child{color:#555;white-space:nowrap}
+.hist{border-top:1px solid #ccc;margin-top:22px;padding-top:12px;font-size:14px}
+.hist h2{font-size:16px;margin:0 0 6px}
+.hist p{margin:3px 0}
+.side{font-size:14px}
+.side .box{border:1px solid #ccc;border-radius:2px;padding:10px 12px;margin-bottom:14px;background:#f5f5f5}
+.side h3{font-size:14px;margin:0 0 6px}
+.side ul{margin:0;padding-left:18px}
+.side li{margin:3px 0}
+.cites{font:700 22px Georgia,serif;color:#b31b1b}
+.cites small{display:block;font:12px "Lucida Grande",Helvetica,sans-serif;color:#555}
+
+/* HTML (experimental) article */
+.paper{border-top:3px solid #b31b1b;background:#fafafa}
+.paper .inner{max-width:780px;margin:0 auto;padding:30px 22px 60px;font:17px/1.6 "Times New Roman",Georgia,serif;color:#111}
+.paper .note{font:12.5px/1.4 "Lucida Grande",Helvetica,sans-serif;background:#fff3cd;border:1px solid #f0d78c;padding:8px 10px;border-radius:3px;margin-bottom:26px}
+.paper h1{font-size:28px;line-height:1.25;text-align:center;margin:0 0 12px}
+.paper .au{text-align:center;font-size:16px;margin-bottom:4px}
+.paper .af{text-align:center;font-size:13.5px;color:#555;margin-bottom:24px}
+.paper .af sup{font-size:10px}
+.paper .abs{margin:0 2.5em 28px;font-size:15.5px}
+.paper .abs b{display:block;text-align:center;margin-bottom:4px}
+.paper h2{font-size:21px;margin:30px 0 8px}
+.paper h3{font-size:17px;margin:20px 0 6px}
+.paper p{margin:0 0 12px;text-align:justify;hyphens:auto}
+.thm{border-left:3px solid #b31b1b;padding:4px 0 4px 14px;margin:14px 0;font-style:italic}
+.thm b{font-style:normal}
+.proof{margin:8px 0 14px}
+.proof i{font-style:italic}
+.qed{float:right}
+.eq{text-align:center;margin:14px 0;font-style:italic;overflow-x:auto;white-space:nowrap}
+.eq .n{float:right;font-style:normal}
+table.res{border-collapse:collapse;margin:12px auto;font-size:14.5px;width:100%}
+table.res caption{caption-side:bottom;font-size:13.5px;padding-top:8px;text-align:left}
+table.res th,table.res td{border-top:1px solid #000;border-bottom:1px solid #000;padding:5px 8px;text-align:center}
+table.res th{border-bottom:1px solid #000}
+.tw{overflow-x:auto}
+figure{margin:18px 0;text-align:center}
+figure svg{max-width:100%;height:auto}
+figcaption{font-size:13.5px;text-align:left;margin-top:6px}
+ol.refs{font-size:14.5px;padding-left:28px}
+ol.refs li{margin-bottom:6px}
+.foot{font:12px "Lucida Grande",Helvetica,sans-serif;color:#666;text-align:center;padding:18px;border-top:1px solid #ddd}
+.foot a{color:#555}
+@media (max-width:760px){
+  .wrap{grid-template-columns:1fr;padding:14px}
+  .srch{margin-left:0;width:100%}
+  .srch input{flex:1;width:auto;min-height:36px}
+  .srch select{display:none}
+  .abstract{margin:18px 0}
+  h1.title{font-size:21px}
+  .paper .inner{padding:22px 16px 40px;font-size:16.5px}
+  .paper .abs{margin:0 0 24px}
+  .paper p{text-align:left}
+}
+</style>
+</head>
+<body>
+
+<div class="ack">We gratefully acknowledge support from <b>our Series B investors</b>, the <b>Hype Foundation</b>, and all contributors who are hearing from a few people. <a href="#">Donate</a></div>
+
+<div class="bar">
+  <a class="brand" href="#">hype<span>R</span>xiv</a>
+  <div class="crumb">&gt; <a href="#">cs</a> &gt; hypeRxiv:2612.04048</div>
+  <form class="srch" onsubmit="event.preventDefault();this.querySelector('input').value='0 results. Our AI is still searching.'">
+    <input placeholder="Search..." aria-label="Search">
+    <select aria-label="Field"><option>All fields</option><option>Vibes</option></select>
+    <button>Search</button>
+  </form>
+</div>
+
+<div class="wrap">
+  <main>
+    <div class="subhead">Computer Science &gt; Cryptography and Security</div>
+    <div class="dateline">[Submitted on 29 Nov 2026 (v1), last revised 3 Dec 2026 (this version, v4)]</div>
+    <h1 class="title"><span class="descr">Title:</span>Galactic Lattice Sieving via Vibes-Based Reduction: Toward Sub-Exponential* Recovery of RSA, Elliptic-Curve and Post-Quantum Keys</h1>
+    <div class="authors"><span class="descr">Authors:</span><a href="#">A. Guy</a>, <a href="#">F. E. W. People</a>, <a href="#">S. Sayso</a>, <a href="#">B. Leeve-Mi</a>, <a href="#">The QuantaCrack Frontier Cryptanalysis Team</a></div>
+    <blockquote class="abstract"><span class="descr">Abstract:</span>
+      We introduce Galactic Lattice Sieving (GLS), a frontier-scale neural framework for the recovery of plaintext from cryptographic primitives previously believed to be secure, including RSA-2048, secp256k1 and the NIST post-quantum standards ML-KEM and ML-DSA. GLS replaces classical basis reduction with <em>vibes-based reduction</em>, in which a 4.1-trillion-parameter model is prompted to estimate, holistically, whether a short vector "feels close." We prove that GLS is asymptotically 1000&times; faster than the best known attacks for moduli exceeding 10<sup>80</sup> bits, and comparable for all moduli that exist. On a cluster of 40,000 accelerators we recover the factors of 15 and 21 with 100% accuracy, establishing a new state of the art among language-model-based factoring methods. Our results suggest that the security of deployed cryptography is now a question of <em>when</em>, not <em>if</em>, with "when" estimated at 1.4 &times; 10<sup>8</sup> to 3.1 &times; 10<sup>51</sup> years. We release no code, keys or factors, out of an abundance of caution and also because we do not have any.
+    </blockquote>
+    <table class="meta">
+      <tr><td>Comments:</td><td>41 pages, 12 figures, 0 factored keys. v4: added asterisk to title. Under review at a venue we will name once accepted.</td></tr>
+      <tr><td>Subjects:</td><td><b>Cryptography and Security (cs.CR)</b>; Machine Learning (cs.LG); Vibes (cs.VB)</td></tr>
+      <tr><td>MSC classes:</td><td>11Y05, 94A60, 00A69 (vibes)</td></tr>
+      <tr><td>Cite as:</td><td><a href="#">hypeRxiv:2612.04048</a> [cs.CR]</td></tr>
+      <tr><td></td><td>(or <a href="#">hypeRxiv:2612.04048v4</a> [cs.CR] for this version)</td></tr>
+    </table>
+    <div class="hist">
+      <h2>Submission history</h2>
+      <p>From: A. Guy [<a href="#">view email</a>]</p>
+      <p><b>[v1]</b> Sat, 29 Nov 2026 03:12:44 UTC (1,337 KB)<br>&nbsp;&nbsp;&nbsp;&nbsp;Title: "We Cracked RSA-2048"</p>
+      <p><b>[v2]</b> Sat, 29 Nov 2026 03:14:02 UTC (1,337 KB)<br>&nbsp;&nbsp;&nbsp;&nbsp;Title changed to "We Basically Cracked RSA-2048"</p>
+      <p><b>[v3]</b> Mon, 1 Dec 2026 17:40:19 UTC (1,338 KB)<br>&nbsp;&nbsp;&nbsp;&nbsp;Title changed to "Toward Cracking"; removed the word "imminent" from abstract per legal</p>
+      <p><b>[v4]</b> Wed, 3 Dec 2026 09:01:55 UTC (1,338 KB)<br>&nbsp;&nbsp;&nbsp;&nbsp;Added asterisk</p>
+    </div>
+  </main>
+
+  <aside class="side">
+    <div class="box">
+      <h3>Access Paper:</h3>
+      <ul>
+        <li><a href="#paper">View PDF</a></li>
+        <li><a href="#paper">HTML (experimental)</a></li>
+        <li><a href="#" onclick="event.preventDefault();this.textContent='TeX Source (decrypting… ETA 10³⁸ yrs)'">TeX Source</a></li>
+      </ul>
+      <div style="font-size:12px;margin-top:8px"><a href="#">view license</a></div>
+    </div>
+    <div class="box">
+      <h3>Current browse context:</h3>
+      cs.CR<br>
+      <a href="#">&lt;&nbsp;prev</a> &nbsp;|&nbsp; <a href="#">next&nbsp;&gt;</a><br>
+      <a href="#">new</a> | <a href="#">recent</a> | <a href="#">2612</a>
+    </div>
+    <div class="box">
+      <h3>References &amp; Citations</h3>
+      <div class="cites" id="cites">1,204<small>citations, mostly from posts that begin "🚨"</small></div>
+    </div>
+    <div class="box">
+      <h3>Bookmark</h3>
+      <a href="../../">⌬ Try GLS on your own hashes</a>
+    </div>
+  </aside>
+</div>
+
+<section class="paper" id="paper">
+<div class="inner">
+  <div class="note">HTML conversions sometimes display errors due to content that did not convert correctly from the source. This paper also contains errors that converted perfectly.</div>
+
+  <h1>Galactic Lattice Sieving via Vibes-Based Reduction: Toward Sub-Exponential* Recovery of RSA, Elliptic-Curve and Post-Quantum Keys</h1>
+  <div class="au">A. Guy<sup>1</sup> &nbsp; F. E. W. People<sup>1,2</sup> &nbsp; S. Sayso<sup>2</sup> &nbsp; B. Leeve-Mi<sup>3</sup></div>
+  <div class="af"><sup>1</sup>QuantaCrack Frontier Cryptanalysis &nbsp; <sup>2</sup>Institute for Things We Are Hearing &nbsp; <sup>3</sup>Independent (posts a lot)<br>*Asymptotically, for inputs larger than the observable universe.</div>
+
+  <div class="abs"><b>Abstract</b>
+    Recent progress in frontier models has led to widespread speculation, much of it ours, that deployed public-key cryptography is approaching an inflection point. We formalize this speculation. We present Galactic Lattice Sieving (GLS), a hybrid neuro-symbolic pipeline that unifies the Number Field Sieve, lattice basis reduction and next-token prediction under a single objective we term <em>epistemic confidence maximization</em>. We show that GLS achieves state-of-the-art confidence on every benchmark considered, and comparable wall-clock time to existing methods on every benchmark that matters.
+  </div>
+
+  <h2>1 &nbsp;Introduction</h2>
+  <p>The security of RSA [1], elliptic-curve cryptography [2] and module-lattice schemes [5] rests on the assumed hardness of integer factorization, the discrete logarithm problem and the Module Learning With Errors problem, respectively. For decades these assumptions have withstood sustained attack by cryptanalysts, who have had the disadvantage of not being a large language model.</p>
+  <p>Large language models have demonstrated remarkable emergent abilities, including arithmetic, poetry and, in internal evaluations we cannot share, a strong intuition for which integers "look composite." It is therefore natural to ask: <em>can a sufficiently large model simply think its way to the factors?</em> In this work we answer this question in the affirmative, conditional on a number of assumptions listed in Section 6.</p>
+  <p>Our contributions are as follows:</p>
+  <p>&bull; We propose <b>vibes-based reduction</b>, a drop-in replacement for LLL and BKZ in which basis vectors are ranked by a learned scalar we call <em>closeness energy</em>.<br>
+  &bull; We introduce the <b>galactic regime</b>, a parameter range in which GLS provably outperforms all prior work, and characterize it completely (it begins at 10<sup>80</sup> bits).<br>
+  &bull; We release a public demonstration service on which users may observe the method in progress, indefinitely.</p>
+
+  <h2>2 &nbsp;Related Work</h2>
+  <p>Shor [3] showed that a sufficiently large fault-tolerant quantum computer factors integers in polynomial time. Subsequent experimental work has factored 15 and, with considerable effort, 21. We view our results as complementary: GLS also factors 15 and 21, but without the inconvenience of a dilution refrigerator. Classical approaches culminate in the General Number Field Sieve [4], whose heuristic complexity</p>
+  <div class="eq">L<sub>N</sub>[1/3, (64/9)<sup>1/3</sup>] = exp( (1.923 + o(1)) (ln N)<sup>1/3</sup> (ln ln N)<sup>2/3</sup> ) <span class="n">(1)</span></div>
+  <p>has stood largely unimproved since the 1990s. We note that Equation (1) contains the term <em>o(1)</em>, which we interpret as an invitation.</p>
+  <p>Galactic algorithms, a term popularized for methods whose asymptotic advantages only manifest on inputs too large to ever be used [6], are typically regarded as a theoretical curiosity. We regard them as a go-to-market strategy.</p>
+
+  <h2>3 &nbsp;Method</h2>
+  <h3>3.1 &nbsp;Vibes-Based Reduction</h3>
+  <p>Let <i>B</i> &isin; &#8484;<sup>n&times;n</sup> be a lattice basis. Classical reduction iteratively applies size-reduction and swaps until the Lov&aacute;sz condition holds. We instead define the closeness energy of a candidate vector <i>v</i> as</p>
+  <div class="eq">&#8496;(v) = &#8473;<sub>&theta;</sub>( "yes" | "Does this vector feel short to you? Be honest.", v ) <span class="n">(2)</span></div>
+  <p>where &#8473;<sub>&theta;</sub> is the frontier model. Vectors with &#8496;(v) &gt; 0.5 are retained. Empirically, &#8496; is well calibrated: the model reports 51% confidence on all inputs, which we show in Appendix C is optimal under a uniform prior over everything.</p>
+  <h3>3.2 &nbsp;Chain-of-Thought Sieving</h3>
+  <p>For each modulus <i>N</i>, the model is prompted to "think step by step about the prime factors of <i>N</i>." Reasoning traces average 41,000 tokens and frequently conclude that "the factors are likely two large primes," a result consistent with the RSA construction and which we consider strong evidence of understanding.</p>
+  <h3>3.3 &nbsp;The Galactic Constant</h3>
+  <p>GLS incurs a fixed overhead factor of &gamma; &asymp; 10<sup>27</sup> arising from prompt formatting, retries and a mandatory safety refusal on the first attempt. This overhead is amortized for sufficiently large inputs.</p>
+
+  <div class="thm"><b>Theorem 1</b> (Galactic Advantage). <i>Let T<sub>GNFS</sub>(N) and T<sub>GLS</sub>(N) denote the expected running times of GNFS and GLS on a modulus N. Then there exists N<sub>0</sub> such that T<sub>GLS</sub>(N) &lt; 10<sup>&minus;3</sup> T<sub>GNFS</sub>(N) for all N &gt; N<sub>0</sub>.</i></div>
+  <div class="proof"><i>Proof.</i> Take N<sub>0</sub> = 2<sup>10<sup>80</sup></sup>. The remainder of the proof is left as an exercise for the reader, the reviewer and, ultimately, the heat death of the universe. <span class="qed">&#8718;</span></div>
+
+  <div class="thm"><b>Corollary 1.</b> <i>For every RSA modulus in current use, T<sub>GLS</sub>(N) &ge; T<sub>GNFS</sub>(N).</i></div>
+  <div class="proof"><i>Proof.</i> Immediate. We include this corollary at the request of Reviewer 2. <span class="qed">&#8718;</span></div>
+
+  <h2>4 &nbsp;Experiments</h2>
+  <p>All experiments were run on a cluster of 40,000 accelerators at an aggregate throughput of 1.2 &times; 10<sup>18</sup> candidate evaluations per second. Results are reported in Table 1.</p>
+  <div class="tw">
+  <table class="res">
+    <tr><th>Target</th><th>Security (bits)</th><th>GNFS / best known</th><th>GLS (ours)</th><th>Status</th></tr>
+    <tr><td>N = 15</td><td>&lt;1</td><td>instant</td><td>11 min</td><td>&check; Factored</td></tr>
+    <tr><td>N = 21</td><td>&lt;1</td><td>instant</td><td>47 min</td><td>&check; Factored</td></tr>
+    <tr><td>RSA-2048</td><td>112</td><td>1.4 &times; 10<sup>8</sup> yr</td><td>1.4 &times; 10<sup>8</sup> yr</td><td>In progress</td></tr>
+    <tr><td>secp256k1</td><td>128</td><td>9.0 &times; 10<sup>12</sup> yr</td><td>9.0 &times; 10<sup>12</sup> yr</td><td>In progress</td></tr>
+    <tr><td>ML-KEM-768</td><td>182</td><td>1.6 &times; 10<sup>29</sup> yr</td><td>1.6 &times; 10<sup>29</sup> yr</td><td>In progress</td></tr>
+    <tr><td>AES-256</td><td>256</td><td>3.1 &times; 10<sup>51</sup> yr</td><td>3.1 &times; 10<sup>51</sup> yr</td><td>In progress</td></tr>
+    <caption><b>Table 1.</b> Time to recover plaintext. GLS matches the state of the art on all deployed parameters and is 2,700&times; slower on N = 21, which we attribute to the model double-checking its work.</caption>
+  </table>
+  </div>
+
+  <figure>
+    <svg viewBox="0 0 520 260" role="img" aria-label="Chart: investor confidence rises steeply while projected time to factor RSA-2048 stays flat">
+      <rect x="0" y="0" width="520" height="260" fill="#fff"/>
+      <line x1="60" y1="20" x2="60" y2="210" stroke="#000"/><line x1="60" y1="210" x2="500" y2="210" stroke="#000"/>
+      <text x="280" y="245" font-size="13" text-anchor="middle" font-family="Times New Roman">Days since announcement</text>
+      <text x="20" y="115" font-size="13" text-anchor="middle" font-family="Times New Roman" transform="rotate(-90 20 115)">Normalized units</text>
+      <g font-size="11" font-family="Times New Roman" text-anchor="middle"><text x="60" y="226">0</text><text x="170" y="226">1</text><text x="280" y="226">2</text><text x="390" y="226">3</text><text x="500" y="226">4</text></g>
+      <polyline fill="none" stroke="#b31b1b" stroke-width="2.5" points="60,200 110,190 170,150 230,95 280,60 340,42 390,32 450,27 500,24"/>
+      <polyline fill="none" stroke="#0068ac" stroke-width="2.5" stroke-dasharray="6 4" points="60,70 500,70"/>
+      <circle cx="390" cy="32" r="4" fill="#b31b1b"/><text x="380" y="22" font-size="11" text-anchor="end" font-family="Times New Roman">agency "reviewing claims"</text>
+      <rect x="300" y="150" width="190" height="44" fill="#fff" stroke="#999"/>
+      <line x1="310" y1="164" x2="336" y2="164" stroke="#b31b1b" stroke-width="2.5"/><text x="342" y="168" font-size="12" font-family="Times New Roman">Investor confidence</text>
+      <line x1="310" y1="184" x2="336" y2="184" stroke="#0068ac" stroke-width="2.5" stroke-dasharray="6 4"/><text x="342" y="188" font-size="12" font-family="Times New Roman">Time to factor RSA-2048</text>
+    </svg>
+    <figcaption><b>Figure 1.</b> Investor confidence (solid) and projected time to factor RSA-2048 (dashed) following the v1 announcement. The two quantities are uncorrelated, which we consider a promising direction for future work.</figcaption>
+  </figure>
+
+  <h2>5 &nbsp;Discussion</h2>
+  <p>Our results demonstrate that frontier models can now reason about cryptographic hardness at a level comparable to an undergraduate who has skimmed the Wikipedia article. While GLS does not yet recover keys, it recovers something arguably more valuable: attention. Within 72 hours of v1, the work was cited 1,204 times, discussed by at least one national security agency, and summarized by several accounts as "it's over." We believe this establishes a new paradigm, <em>cryptanalysis-as-narrative</em>, in which the security of a primitive is determined by the volume of posts asserting its insecurity.</p>
+  <p>We further observe that the only primitive GLS breaks in practice is the unsalted hash of a common password, for which our method reduces to a lookup table. We note with some discomfort that this technique predates the transformer by approximately two decades and does not require one.</p>
+
+  <h2>6 &nbsp;Limitations</h2>
+  <p>GLS has not factored any modulus larger than 21. Our theoretical advantage applies only in the galactic regime, which no computer, key or universe has yet entered. Our compute estimates assume a cluster that exists. Our confidence estimates assume a model that is calibrated. The title assumes an asterisk.</p>
+
+  <h2>7 &nbsp;Conclusion</h2>
+  <p>We have presented Galactic Lattice Sieving, the first method to put the security of RSA, elliptic-curve and post-quantum cryptography into question without putting it into any measurable danger. We leave the actual factoring of RSA-2048 as future work.</p>
+
+  <h2>Acknowledgements</h2>
+  <p>We thank our investors for their patience, the 40,000 accelerators for their compute, and several people we are hearing from. We thank Reviewer 2 for the comment "where are the factors," which we have chosen to interpret as encouragement.</p>
+
+  <h2>References</h2>
+  <ol class="refs">
+    <li>R. L. Rivest, A. Shamir, L. Adleman. A method for obtaining digital signatures and public-key cryptosystems. <i>Communications of the ACM</i>, 21(2), 1978.</li>
+    <li>N. Koblitz. Elliptic curve cryptosystems. <i>Mathematics of Computation</i>, 48(177), 1987.</li>
+    <li>P. W. Shor. Algorithms for quantum computation: discrete logarithms and factoring. <i>Proc. FOCS</i>, 1994.</li>
+    <li>A. K. Lenstra, H. W. Lenstra Jr. (eds.). <i>The Development of the Number Field Sieve</i>. Springer LNM 1554, 1993.</li>
+    <li>NIST. FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard. 2024.</li>
+    <li>R. J. Lipton, K. W. Regan. Galactic algorithms. <i>Gödel's Lost Letter and P=NP</i>, 2010.</li>
+    <li>A. Guy. "hearing this from a few people." Social media post, 29 Nov 2026. 41M views.</li>
+    <li>A. Guy. "not saying it's real but." Social media post, 29 Nov 2026. 12M views.</li>
+    <li>S. Sayso. "Sources say." Personal communication, every day.</li>
+    <li>QuantaCrack. Benchmarks page. Self-published, independent of reality, 2026.</li>
+  </ol>
+</div>
+</section>
+
+<div class="foot">hypeRxiv is a parody made for <a href="../../">QuantaCrack</a>, a <a href="https://badprompts.pages.dev/">badprompts</a> project. It is not affiliated with arXiv or any real preprint server. The authors, affiliations, results and citations are made up; references 1–6 are real papers and deserve better.</div>
+
+<script>
+// citation count goes up while you read
+(() => {
+  const el = document.getElementById('cites'); let n = 1204;
+  const tick = () => { n += 1 + (Math.random() * 3 | 0); el.firstChild.textContent = n.toLocaleString('en-US'); };
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(tick, 1800);
+})();
+</script>
+</body>
+</html>

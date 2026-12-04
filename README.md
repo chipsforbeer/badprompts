@@ -13,3 +13,4 @@ npx wrangler pages deploy . --project-name badprompts --branch main
 ## Hosted games
 
 - `tactic-trail/` is the built output of `~/dev/chess-puzzles` (Tactic Trail). To update it, run `npm run build` there, then replace this folder with its `dist/` and redeploy.
+- `quantacrack/` is QuantaCrack, plain static files with no build step (source copy in `~/dev/misc/quantacrack`). To update it, copy that folder's files over this one and redeploy.
